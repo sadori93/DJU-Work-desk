@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c2252">
+<meta name="referrer" content="no-referrer">
+<title>DJU Work Desk</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{--navy:#0c2252;--acc:#1f4fa3;--bg:#f3f5f9;--card:#fff;--tx:#1c2433;--mut:#66708a;--line:#e3e7ef}
+@media (prefers-color-scheme:dark){:root{--bg:#10131a;--card:#1a1f2a;--tx:#e8ebf2;--mut:#98a1b5;--line:#2a3140}}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;background:var(--bg);color:var(--tx);font-size:15px;-webkit-tap-highlight-color:transparent}
+.top{position:sticky;top:0;z-index:5;background:var(--navy);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 10px;display:flex;align-items:center;gap:10px}
+.top .t{font-size:17px;font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .s{font-size:11.5px;color:#b9c6e4;font-weight:400;display:block}
+.top button{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:10px;padding:8px 10px;font-size:14px}
+main{padding:12px 12px calc(80px + env(safe-area-inset-bottom))}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.cd{background:var(--card);border-radius:14px;padding:10px 12px}.cd .l{font-size:11.5px;color:var(--mut)}.cd .v{font-size:22px;font-weight:700;margin-top:2px}
+h3{font-size:14px;margin:16px 4px 8px;color:var(--mut);font-weight:600}
+.it{background:var(--card);border-radius:14px;padding:11px 13px;margin-bottom:8px}
+.it .tt{font-weight:600;line-height:1.45}.it .mt{font-size:12.5px;color:var(--mut);margin-top:3px;line-height:1.5}
+.ch{display:inline-block;border-radius:10px;padding:1px 8px;font-size:11.5px;margin:0 4px 3px 0;font-weight:600}
+.c-신청{background:#E6F1FB;color:#0C447C}.c-접수{background:#FAECE7;color:#712B13}.c-진행중{background:#FAEEDA;color:#633806}.c-작업완료{background:#EAF3DE;color:#27500A}.c-반려,.c-작업불가{background:#EFEFEF;color:#444}
+.c-new{background:#FCEBEB;color:#791F1F}.c-memo{background:#FAEEDA;color:#633806}.c-late{background:#FCEBEB;color:#791F1F}
+.star{color:#e0a100}
+.flt{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;padding-bottom:2px}.flt button{flex:none;background:var(--card);border:1px solid var(--line);color:var(--tx);border-radius:16px;padding:6px 13px;font-size:13px}.flt .on{background:var(--acc);border-color:var(--acc);color:#fff}
+input.q,input.pin{width:100%;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:12px;padding:11px 13px;font-size:15px;margin-bottom:10px}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.tabs button{flex:1;background:none;border:0;padding:9px 0 10px;color:var(--mut);font-size:11.5px}.tabs button b{display:block;font-size:19px;line-height:1.2;font-weight:400}.tabs .on{color:var(--acc);font-weight:700}
+.center{max-width:380px;margin:12vh auto 0;padding:0 24px;text-align:center}
+.center img{width:84px;height:84px;border-radius:20px}
+.btn{display:block;width:100%;background:var(--acc);color:#fff;border:0;border-radius:12px;padding:13px;font-size:16px;font-weight:600;margin-top:12px}
+.btn.sub{background:var(--card);color:var(--tx);border:1px solid var(--line)}
+.err{color:#c0392b;font-size:13.5px;margin-top:10px;min-height:18px}
+.muted{color:var(--mut);font-size:13px;line-height:1.6}
+.kv{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.kv .k{width:84px;flex:none;color:var(--mut)}
+.pre{white-space:pre-wrap;line-height:1.6}
+.empty{text-align:center;color:var(--mut);padding:30px 0;font-size:14px}
+.more{display:block;margin:6px auto;background:none;border:1px solid var(--line);color:var(--tx);border-radius:12px;padding:8px 18px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+'use strict';
+const CLIENT_ID = '112758905019-13bj3secbsfgv1etguvqt8hk5hjr3aed.apps.googleusercontent.com';
+const SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
+const FILE = 'dju-mobile.json';
+const LS = { tok: 'djum.tok', pin: 'djum.pin', enc: 'djum.enc' };
+const $app = document.getElementById('app');
+const S = { data: null, tab: 'home', wrFilter: 'open', q: '', limit: 60, detail: null, token: null };
+
+/* ── 작은 도우미 (내용은 모두 textContent로 넣음) ── */
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v; else if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) el.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c);
+  return el;
+}
+const pad = (n) => String(n).padStart(2, '0');
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const addDays = (s, n) => { const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const fmt = (s) => s ? s.replace(/-/g, '.') : '';
+const md = (s) => s ? `${Number(s.slice(5, 7))}/${Number(s.slice(8, 10))}` : '';
+const stamp = (t) => { if (!t) return ''; const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const WD = ['일', '월', '화', '수', '목', '금', '토'];
+const isOpen = (r) => ['신청', '접수', '진행중', ''].includes(r.st || '');
+const isLate = (r) => isOpen(r) && r.due && r.due < todayStr();
+const ub64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+/* ── 화면: 시작 / PIN ── */
+function screenLogin(msg) {
+  $app.replaceChildren(h('div', { class: 'center' },
+    h('img', { src: 'icon-192.png', alt: '' }), h('h2', null, 'DJU Work Desk'),
+    h('div', { class: 'muted' }, '학교 구글 계정으로 로그인하면 PC에서 보낸 업무 내용을 볼 수 있습니다.'),
+    h('button', { class: 'btn', onclick: login }, 'Google 계정으로 열기'),
+    localStorage.getItem(LS.enc) ? h('button', { class: 'btn sub', onclick: () => openCached() }, '마지막으로 받은 내용 보기 (오프라인)') : null,
+    h('div', { class: 'err' }, msg || '')));
+}
+function screenPin(enc, msg) {
+  const inp = h('input', { class: 'pin', type: 'password', inputmode: 'numeric', autocomplete: 'off', placeholder: '모바일 PIN', maxlength: '8' });
+  const remember = h('input', { type: 'checkbox', id: 'rem', checked: localStorage.getItem(LS.pin) ? 'checked' : null });
+  const err = h('div', { class: 'err' }, msg || '');
+  const go = async () => {
+    const pin = inp.value.trim(); if (!pin) { err.textContent = 'PIN을 입력해 주세요.'; return; }
+    try { const data = await decrypt(enc, pin); if (remember.checked) localStorage.setItem(LS.pin, pin); else localStorage.removeItem(LS.pin); show(data); }
+    catch (e) { err.textContent = 'PIN이 맞지 않습니다. PC의 환경설정 > 휴대폰 연동에서 정한 PIN을 넣어 주세요.'; inp.value = ''; inp.focus(); }
+  };
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+  $app.replaceChildren(h('div', { class: 'center' }, h('img', { src: 'icon-192.png', alt: '' }), h('h2', null, 'PIN 입력'),
+    h('div', { class: 'muted' }, 'PC의 DJU Work Desk 환경설정 > 휴대폰 연동에서 정한 PIN'), h('div', { style: 'height:14px' }), inp,
+    h('label', { class: 'muted', style: 'display:flex;gap:8px;justify-content:center;align-items:center' }, remember, '이 기기에서 PIN 기억하기'),
+    h('button', { class: 'btn', onclick: go }, '열기'), err));
+  setTimeout(() => inp.focus(), 50);
+}
+
+/* ── 구글 로그인 · 내려받기 ── */
+function login() {
+  if (!window.google || !google.accounts || !google.accounts.oauth2) { screenLogin('구글 로그인 준비 중입니다. 잠시 후 다시 눌러 주세요.'); return; }
+  const tc = google.accounts.oauth2.initTokenClient({ client_id: CLIENT_ID, scope: SCOPE, prompt: S.token ? '' : 'select_account', callback: (r) => {
+    if (r.error) { screenLogin('로그인하지 못했습니다: ' + r.error); return; }
+    S.token = r.access_token; sessionStorage.setItem(LS.tok, JSON.stringify({ t: r.access_token, exp: Date.now() + (Number(r.expires_in || 3600) - 60) * 1000 }));
+    fetchData();
+  } });
+  tc.requestAccessToken();
+}
+async function gget(url) {
+  const r = await fetch(url, { headers: { Authorization: 'Bearer ' + S.token } });
+  if (r.status === 401) { sessionStorage.removeItem(LS.tok); throw Object.assign(new Error('로그인이 만료되었습니다.'), { auth: true }); }
+  if (!r.ok) throw new Error('구글 드라이브 요청 실패 (' + r.status + ')');
+  return r;
+}
+async function fetchData() {
+  try {
+    $app.replaceChildren(h('div', { class: 'center' }, h('div', { class: 'muted' }, '불러오는 중…')));
+    const list = await (await gget('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=' + encodeURIComponent(`name='${FILE}'`) + '&fields=files(id,modifiedTime)')).json();
+    const f = (list.files || [])[0];
+    if (!f) { screenLogin('아직 PC에서 보낸 내용이 없습니다. PC의 환경설정 > 휴대폰 연동에서 [지금 보내기]를 눌러 주세요. (PC와 같은 학교 계정인지도 확인해 주세요)'); return; }
+    const enc = await (await gget(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`)).json();
+    localStorage.setItem(LS.enc, JSON.stringify(enc));
+    await openEnc(enc);
+  } catch (e) { if (e.auth) screenLogin('로그인이 만료되었습니다. 다시 로그인해 주세요.'); else if (localStorage.getItem(LS.enc)) openCached('인터넷 연결을 확인해 주세요. 마지막으로 받은 내용을 보여 줍니다.'); else screenLogin(e.message); }
+}
+async function openEnc(enc, note) {
+  const pin = localStorage.getItem(LS.pin);
+  if (pin) { try { const d = await decrypt(enc, pin); show(d, note); return; } catch (e) { localStorage.removeItem(LS.pin); screenPin(enc, 'PIN이 바뀌었습니다. 새 PIN을 입력해 주세요.'); return; } }
+  screenPin(enc);
+}
+function openCached(note) { try { openEnc(JSON.parse(localStorage.getItem(LS.enc)), note || '오프라인 보기'); } catch (e) { screenLogin('저장된 내용이 없습니다.'); } }
+async function decrypt(enc, pin) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: ub64(enc.salt), iterations: enc.it || 210000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: ub64(enc.iv) }, key, ub64(enc.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+function refresh() {
+  const tk = JSON.parse(sessionStorage.getItem(LS.tok) || 'null');
+  if (tk && tk.exp > Date.now()) { S.token = tk.t; fetchData(); } else login();
+}
+
+/* ── 본 화면 ── */
+let NOTE = '';
+function show(data, note) { S.data = data; NOTE = note || ''; render(); }
+function render() {
+  const d = S.data; if (!d) return;
+  const titles = { home: 'DJU Work Desk', wr: '작업의뢰', todo: '할 일 · 업무', cal: '일정' };
+  const top = h('div', { class: 'top' },
+    S.detail ? h('button', { onclick: () => { S.detail = null; render(); } }, '←') : null,
+    h('div', { class: 't' }, S.detail ? '작업의뢰 상세' : titles[S.tab], h('span', { class: 's' }, (NOTE ? NOTE + ' · ' : '') + 'PC에서 보낸 시각 ' + stamp(d.at))),
+    h('button', { onclick: refresh, 'aria-label': '새로 고침' }, '↻'),
+    h('button', { onclick: menu, 'aria-label': '메뉴' }, '⋯'));
+  const main = h('main');
+  if (S.detail) main.appendChild(viewDetail(S.detail));
+  else ({ home: viewHome, wr: viewWr, todo: viewTodo, cal: viewCal })[S.tab](main);
+  const tab = (id, ic, label) => h('button', { class: S.tab === id && !S.detail ? 'on' : '', onclick: () => { S.tab = id; S.detail = null; S.limit = 60; render(); window.scrollTo(0, 0); } }, h('b', null, ic), label);
+  $app.replaceChildren(top, main, h('nav', { class: 'tabs' }, tab('home', '⌂', '홈'), tab('wr', '🛠', '작업의뢰'), tab('todo', '☑', '할 일'), tab('cal', '📅', '일정')));
+}
+function menu() {
+  if (!confirm('이 기기에서 로그아웃할까요?\n(기억한 PIN과 저장된 내용을 지웁니다)')) return;
+  Object.values(LS).forEach((k) => { localStorage.removeItem(k); sessionStorage.removeItem(k); });
+  if (S.token && window.google && google.accounts) try { google.accounts.oauth2.revoke(S.token, () => {}); } catch (e) {}
+  S.data = null; S.token = null; screenLogin('로그아웃했습니다.');
+}
+function wrItem(r) {
+  return h('div', { class: 'it', onclick: () => { S.detail = r; render(); window.scrollTo(0, 0); } },
+    h('div', null, h('span', { class: 'ch c-' + (r.st || '신청') }, r.st || '-'), r.first >= S.data.wrSync && S.data.wrSync ? h('span', { class: 'ch c-new' }, 'NEW') : null,
+      isLate(r) ? h('span', { class: 'ch c-late' }, '기한 지남') : null, r.star ? h('span', { class: 'star' }, '★') : null),
+    h('div', { class: 'tt' }, r.t),
+    h('div', { class: 'mt' }, [r.f, r.b, r.wk, r.due ? '완료요청 ' + md(r.due) : '', fmt(r.d)].filter(Boolean).join(' · ')),
+    r.memo ? h('div', { class: 'mt' }, h('span', { class: 'ch c-memo' }, '메모'), r.memo.replace(/\s+/g, ' ').slice(0, 60)) : null);
+}
+function viewHome(m) {
+  const d = S.data, t = todayStr();
+  const open = d.workreqs.filter(isOpen), req = open.filter((r) => r.st === '신청');
+  const todos = d.tasks.filter((x) => x.todo && (!x.due || x.due <= t));
+  m.appendChild(h('div', { class: 'cards' },
+    h('div', { class: 'cd', onclick: () => { S.tab = 'wr'; S.wrFilter = 'open'; render(); } }, h('div', { class: 'l' }, '미처리 의뢰'), h('div', { class: 'v' }, open.length)),
+    h('div', { class: 'cd', onclick: () => { S.tab = 'wr'; S.wrFilter = '신청'; render(); } }, h('div', { class: 'l' }, '신청(미접수)'), h('div', { class: 'v', style: 'color:#185FA5' }, req.length)),
+    h('div', { class: 'cd', onclick: () => { S.tab = 'todo'; render(); } }, h('div', { class: 'l' }, '오늘 할 일'), h('div', { class: 'v' }, todos.length))));
+  const evs = d.events.filter((e) => e.s <= t && t <= e.e);
+  m.appendChild(h('h3', null, `오늘 일정 (${md(t)} ${WD[new Date().getDay()]})`));
+  if (evs.length) evs.forEach((e) => m.appendChild(h('div', { class: 'it' }, h('div', { class: 'tt' }, (e.time ? e.time + ' ' : '') + e.t), h('div', { class: 'mt' }, [e.cat, e.s !== e.e ? `${md(e.s)}~${md(e.e)}` : ''].filter(Boolean).join(' · ')))));
+  else m.appendChild(h('div', { class: 'muted', style: 'padding:0 6px' }, '오늘 일정이 없습니다.'));
+  const fresh = open.filter((r) => d.wrSync && r.first >= d.wrSync).concat(open.filter((r) => r.star && !(d.wrSync && r.first >= d.wrSync)));
+  m.appendChild(h('h3', null, fresh.length ? '새 의뢰 · 즐겨찾기' : '최근 미처리 의뢰'));
+  (fresh.length ? fresh : open.slice().sort((a, b) => String(b.d).localeCompare(String(a.d)))).slice(0, 8).forEach((r) => m.appendChild(wrItem(r)));
+  const late = d.tasks.filter((x) => !x.todo && x.due && x.due < t);
+  if (late.length) { m.appendChild(h('h3', null, '기한 지난 업무')); late.slice(0, 6).forEach((x) => m.appendChild(taskItem(x))); }
+}
+function viewWr(m) {
+  const d = S.data, q = S.q.trim().toLowerCase();
+  const F = [['open', '미처리'], ['신청', '신청'], ['late', '기한 지남'], ['star', '★ 즐겨찾기'], ['memo', '메모'], ['all', '전체']];
+  m.appendChild(h('div', { class: 'flt' }, F.map(([k, l]) => h('button', { class: S.wrFilter === k ? 'on' : '', onclick: () => { S.wrFilter = k; S.limit = 60; render(); } }, l))));
+  const qi = h('input', { class: 'q', type: 'search', placeholder: '건물, 제목, 의뢰자, 작업자 검색', value: S.q });
+  qi.addEventListener('input', () => { S.q = qi.value; S.limit = 60; drawList(); });
+  m.appendChild(qi);
+  const box = h('div'); m.appendChild(box);
+  const drawList = () => {
+    const qq = S.q.trim().toLowerCase();
+    const rows = d.workreqs.filter((r) => {
+      const f = S.wrFilter;
+      if (f === 'open' && !isOpen(r)) return false; if (f === '신청' && r.st !== '신청') return false; if (f === 'late' && !isLate(r)) return false;
+      if (f === 'star' && !r.star) return false; if (f === 'memo' && !r.memo) return false;
+      return !qq || [r.t, r.b, r.rm, r.by, r.wk, r.f, r.memo, r.no, r.c].join(' ').toLowerCase().includes(qq);
+    }).sort((a, b) => (!!b.star - !!a.star) || String(b.d).localeCompare(String(a.d)));
+    box.replaceChildren();
+    if (!rows.length) { box.appendChild(h('div', { class: 'empty' }, '해당하는 의뢰가 없습니다.')); return; }
+    box.appendChild(h('div', { class: 'muted', style: 'margin:0 4px 6px' }, `${rows.length}건`));
+    rows.slice(0, S.limit).forEach((r) => box.appendChild(wrItem(r)));
+    if (rows.length > S.limit) box.appendChild(h('button', { class: 'more', onclick: () => { S.limit += 60; drawList(); } }, `더 보기 (${S.limit}/${rows.length})`));
+  };
+  drawList();
+}
+function viewDetail(r) {
+  const kv = (k, v) => v ? h('div', { class: 'kv' }, h('div', { class: 'k' }, k), h('div', { class: 'pre', style: 'flex:1' }, v)) : null;
+  return h('div', null, h('div', { class: 'it' },
+    h('div', null, h('span', { class: 'ch c-' + (r.st || '신청') }, r.st || '-'), r.star ? h('span', { class: 'star' }, '★ 즐겨찾기') : null, isLate(r) ? h('span', { class: 'ch c-late' }, '기한 지남') : null),
+    h('div', { class: 'tt', style: 'font-size:17px;margin:6px 0 4px' }, r.t),
+    kv('의뢰번호', r.no), kv('작업분야', r.f), kv('건물 · 호실', [r.b, r.rm].filter(Boolean).join(' · ')), kv('의뢰자', [r.by, r.org, fmt(r.d)].filter(Boolean).join(' · ')),
+    kv('완료요청일', fmt(r.due)), kv('접수일', fmt(r.rcv)), kv('작업자', r.wk), kv('의뢰내용', r.c), r.task ? kv('업무', '업무관리에 등록됨') : null),
+    r.memo ? h('div', { class: 'it' }, h('div', { class: 'muted' }, '내 메모'), h('div', { class: 'pre', style: 'margin-top:4px' }, r.memo)) : null,
+    h('div', { class: 'muted', style: 'text-align:center;margin-top:6px' }, '보기 전용 · 수정은 PC에서 해 주세요'));
+}
+function taskItem(x) {
+  const t = todayStr();
+  return h('div', { class: 'it' }, h('div', null, x.st ? h('span', { class: 'ch c-접수' }, x.st) : null, x.due && x.due < t ? h('span', { class: 'ch c-late' }, '기한 지남') : null, x.star ? h('span', { class: 'star' }, '★') : null),
+    h('div', { class: 'tt' }, x.n), h('div', { class: 'mt' }, [x.cat, x.due ? '기한 ' + fmt(x.due) : ''].filter(Boolean).join(' · ')),
+    x.desc ? h('div', { class: 'mt' }, x.desc) : null, (x.p || []).length ? h('div', { class: 'mt' }, '진행: ' + x.p[x.p.length - 1]) : null);
+}
+function viewTodo(m) {
+  const d = S.data, t = todayStr(), wk = addDays(t, 7);
+  const byDue = (a, b) => String(a.due || '9999').localeCompare(String(b.due || '9999'));
+  const todos = d.tasks.filter((x) => x.todo).sort(byDue), works = d.tasks.filter((x) => !x.todo).sort(byDue);
+  const group = (title, arr) => { if (!arr.length) return; m.appendChild(h('h3', null, `${title} ${arr.length}`)); arr.forEach((x) => m.appendChild(taskItem(x))); };
+  group('할 일 · 지났거나 오늘', todos.filter((x) => !x.due || x.due <= t));
+  group('할 일 · 이번 주', todos.filter((x) => x.due > t && x.due <= wk));
+  group('할 일 · 나중', todos.filter((x) => x.due > wk));
+  group('진행 중인 업무', works);
+  if (!d.tasks.length) m.appendChild(h('div', { class: 'empty' }, '남은 할 일이 없습니다.'));
+}
+function viewCal(m) {
+  const d = S.data, t = todayStr();
+  const days = []; for (let i = 0; i < 31; i++) days.push(addDays(t, i));
+  let any = false;
+  for (const day of days) {
+    const evs = d.events.filter((e) => e.s <= day && day <= e.e);
+    if (!evs.length) continue; any = true;
+    const dt = new Date(day + 'T00:00:00');
+    m.appendChild(h('h3', { style: dt.getDay() === 0 ? 'color:#c0392b' : dt.getDay() === 6 ? 'color:#2f6fd0' : '' }, `${md(day)} (${WD[dt.getDay()]})${day === t ? ' · 오늘' : ''}`));
+    evs.forEach((e) => m.appendChild(h('div', { class: 'it' }, h('div', { class: 'tt' }, (e.time ? e.time + ' ' : '') + e.t), h('div', { class: 'mt' }, [e.cat, e.s !== e.e ? `${fmt(e.s)} ~ ${fmt(e.e)}` : ''].filter(Boolean).join(' · ')))));
+  }
+  if (!any) m.appendChild(h('div', { class: 'empty' }, '앞으로 한 달간 일정이 없습니다.'));
+}
+
+/* ── 시작 ── */
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+(function start() {
+  const tk = JSON.parse(sessionStorage.getItem(LS.tok) || 'null');
+  if (tk && tk.exp > Date.now()) { S.token = tk.t; fetchData(); return; }
+  if (localStorage.getItem(LS.enc) && localStorage.getItem(LS.pin)) { openCached('저장된 내용 · ↻로 새로 고침'); return; }
+  screenLogin();
+})();
+</script>
+</body>
+</html>
