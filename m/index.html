@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0c2252">
+<meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 <title>DJU Work Desk</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -673,6 +674,9 @@ const Theme = {
   apply() {
     const t = Theme.get(), c = THEMES[t.color] || THEMES.navy, r = document.documentElement;
     r.dataset.mode = t.mode; r.style.setProperty('--navy', c[1]); r.style.setProperty('--acc', c[2]);
+    // 휴대폰 다크 모드에서 브라우저가 화면을 강제로 어둡게 칠하지 않도록 이 화면의 색 방식을 직접 알려 줌
+    const cs = t.mode === 'light' ? 'only light' : t.mode === 'dark' ? 'only dark' : 'light dark';
+    r.style.colorScheme = cs; const mc = document.querySelector('meta[name="color-scheme"]'); if (mc) mc.setAttribute('content', cs);
     const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.setAttribute('content', c[1]);
   },
 };
@@ -686,7 +690,7 @@ const Tabs = {
 function vSet(m) {
   const t = Theme.get();
   m.appendChild(sec('화면 모드'));
-  m.appendChild(h('div', { class: 'seg' }, [['auto', '휴대폰 설정 따라'], ['light', '밝게'], ['dark', '어둡게']].map(([k, l]) => h('button', { class: t.mode === k ? 'on' : '', onclick: () => { Theme.set('mode', k); render(); } }, l))));
+  m.appendChild(h('div', { class: 'seg' }, [['auto', '휴대폰 설정 따라'], ['light', '항상 밝게'], ['dark', '항상 어둡게']].map(([k, l]) => h('button', { class: t.mode === k ? 'on' : '', onclick: () => { Theme.set('mode', k); render(); } }, l))));
   m.appendChild(sec('테마 색'));
   m.appendChild(card(h('div', { class: 'sw' }, Object.entries(THEMES).map(([k, c]) => h('button', { class: t.color === k ? 'on' : '', onclick: () => { Theme.set('color', k); render(); } }, h('i', { style: { background: c[1], borderBottom: `6px solid ${c[2]}` } }), c[0])))));
   const tabs = Tabs.get();
