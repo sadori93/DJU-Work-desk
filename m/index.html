@@ -84,7 +84,6 @@ input.q,input.pin,select.q{width:100%;border:1px solid var(--line);background:va
 </head>
 <body>
 <div id="app"></div>
-<script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 'use strict';
 const CLIENT_ID = '112758905019-13bj3secbsfgv1etguvqt8hk5hjr3aed.apps.googleusercontent.com';
@@ -160,14 +159,22 @@ function screenPin(enc, msg) {
     h('button', { class: 'btn', onclick: go }, '열기'), err));
   setTimeout(() => inp.focus(), 50);
 }
+/* 구글 로그인: 팝업 대신 페이지 이동 방식 (휴대폰 브라우저·홈 화면 앱·APK 모두 같은 방식) */
+const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, '');
 function login() {
-  if (!window.google || !google.accounts || !google.accounts.oauth2) { screenLogin('구글 로그인 준비 중입니다. 잠시 후 다시 눌러 주세요.'); return; }
-  const tc = google.accounts.oauth2.initTokenClient({ client_id: CLIENT_ID, scope: SCOPE, prompt: S.token ? '' : 'select_account', callback: (r) => {
-    if (r.error) { screenLogin('로그인하지 못했습니다: ' + r.error); return; }
-    S.token = r.access_token; sessionStorage.setItem(LS.tok, JSON.stringify({ t: r.access_token, exp: Date.now() + (Number(r.expires_in || 3600) - 60) * 1000 }));
-    fetchData();
-  } });
-  tc.requestAccessToken();
+  const st = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
+  sessionStorage.setItem('djum.st', st);
+  const q = new URLSearchParams({ client_id: CLIENT_ID, redirect_uri: REDIRECT, response_type: 'token', scope: SCOPE, include_granted_scopes: 'true', state: st, prompt: localStorage.getItem('djum.acct') ? '' : 'select_account' });
+  const hint = localStorage.getItem('djum.acct'); if (hint) q.set('login_hint', hint);
+  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + q.toString();
+}
+function takeToken() { // 로그인 후 돌아온 주소(#access_token=...)에서 토큰을 꺼내고 주소를 깨끗이 함
+  const hs = location.hash.slice(1); if (!/(^|&)(access_token|error)=/.test(hs)) return null;
+  const p = new URLSearchParams(hs); history.replaceState(null, '', location.pathname);
+  if (p.get('state') !== sessionStorage.getItem('djum.st')) return { error: '로그인 확인값이 맞지 않습니다. 다시 시도해 주세요.' };
+  sessionStorage.removeItem('djum.st');
+  if (p.get('error')) return { error: p.get('error') === 'access_denied' ? '로그인을 취소했습니다.' : p.get('error') };
+  return { t: p.get('access_token'), exp: Date.now() + (Number(p.get('expires_in') || 3600) - 60) * 1000 };
 }
 async function gget(url) {
   const r = await fetch(url, { headers: { Authorization: 'Bearer ' + S.token } });
@@ -183,9 +190,11 @@ async function fetchData() {
     if (!f) { screenLogin('아직 PC에서 보낸 내용이 없습니다. PC의 환경설정 > 휴대폰 연동에서 [지금 보내기]를 눌러 주세요. (PC와 같은 학교 계정인지도 확인해 주세요)'); return; }
     const enc = await (await gget(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`)).json();
     localStorage.setItem(LS.enc, JSON.stringify(enc));
+    rememberAcct();
     const was = S.data; await openEnc(enc); if (was) toast('새로 고쳤습니다');
   } catch (e) { if (e.auth) screenLogin('로그인이 만료되었습니다. 다시 로그인해 주세요.'); else if (localStorage.getItem(LS.enc)) openCached('인터넷 연결을 확인해 주세요'); else screenLogin(e.message); }
 }
+async function rememberAcct() { try { if (localStorage.getItem('djum.acct')) return; const r = await (await gget('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)')).json(); if (r.user && r.user.emailAddress) localStorage.setItem('djum.acct', r.user.emailAddress); } catch (e) { /* 없어도 됨 */ } }
 async function openEnc(enc, note) {
   const pin = localStorage.getItem(LS.pin);
   if (pin) { try { show(await decrypt(enc, pin), note); return; } catch (e) { localStorage.removeItem(LS.pin); screenPin(enc, 'PIN이 바뀌었습니다. 새 PIN을 입력해 주세요.'); return; } }
@@ -201,8 +210,8 @@ async function decrypt(enc, pin) {
 function refresh() { const tk = JSON.parse(sessionStorage.getItem(LS.tok) || 'null'); if (tk && tk.exp > Date.now()) { S.token = tk.t; fetchData(); } else login(); }
 function logout() {
   if (!confirm('이 기기에서 로그아웃할까요?\n(기억한 PIN과 저장된 내용을 지웁니다)')) return;
-  Object.values(LS).forEach((k) => { localStorage.removeItem(k); sessionStorage.removeItem(k); });
-  if (S.token && window.google && google.accounts) try { google.accounts.oauth2.revoke(S.token, () => {}); } catch (e) {}
+  Object.values(LS).concat('djum.acct').forEach((k) => { localStorage.removeItem(k); sessionStorage.removeItem(k); });
+  if (S.token) fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(S.token), { method: 'POST' }).catch(() => {});
   S.data = null; S.token = null; history.replaceState(null, '', location.pathname); screenLogin('로그아웃했습니다.');
 }
 
@@ -517,6 +526,9 @@ function vMore(m) {
 /* ── 시작 ── */
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 (function start() {
+  const got = takeToken();
+  if (got && got.error) { screenLogin(got.error); return; }
+  if (got) sessionStorage.setItem(LS.tok, JSON.stringify(got));
   const tk = JSON.parse(sessionStorage.getItem(LS.tok) || 'null');
   if (tk && tk.exp > Date.now()) { S.token = tk.t; fetchData(); return; }
   if (localStorage.getItem(LS.enc) && localStorage.getItem(LS.pin)) { openCached('저장된 내용'); return; }
