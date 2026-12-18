@@ -44,7 +44,7 @@ main{padding:14px 14px calc(88px + env(safe-area-inset-bottom));max-width:760px;
 .chips button{flex:none;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:7px 14px;font-size:14px;box-shadow:var(--sh)}
 .chips .on{background:var(--acc);border-color:var(--acc);color:#fff}
 .seg{display:flex;background:var(--soft);border-radius:12px;padding:3px;margin-bottom:12px;border:1px solid var(--line)}.seg button{flex:1;border:0;background:none;padding:8px 0;border-radius:10px;font-size:14.5px;color:var(--mut)}.seg .on{background:var(--card);color:var(--tx);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}
-input.q,input.pin,select.q{width:100%;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:12px;padding:11px 14px;font-size:16px;margin-bottom:12px;-webkit-appearance:none;appearance:none}
+input.q,input.pin,select.q,textarea.q{min-width:0;display:block;width:100%;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:12px;padding:11px 14px;font-size:16px;margin-bottom:12px;-webkit-appearance:none;appearance:none}
 .empty{text-align:center;color:var(--mut);padding:28px 0;font-size:14.5px}
 .muted{color:var(--mut);font-size:13.5px;line-height:1.6}
 .pre{white-space:pre-wrap;line-height:1.65}
@@ -80,6 +80,13 @@ input.q,input.pin,select.q{width:100%;border:1px solid var(--line);background:va
 .note{font-size:13px;color:var(--mut);background:var(--soft);border-radius:10px;padding:8px 10px;margin-top:6px;white-space:pre-wrap}
 .ck{width:20px;height:20px;border-radius:6px;border:2px solid var(--line);flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:13px;color:#fff;margin-top:2px}.ck.on{background:var(--grn);border-color:var(--grn)}
 .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(20,26,40,.92);color:#fff;border-radius:12px;padding:10px 16px;font-size:14px;z-index:50;max-width:90vw}
+.fab{position:fixed;right:18px;bottom:calc(78px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;background:var(--acc);color:#fff;font-size:32px;line-height:1;border:0;box-shadow:0 6px 16px rgba(0,0,0,.28);z-index:25}
+.fabm{position:fixed;right:18px;bottom:calc(146px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:9px;align-items:flex-end;z-index:25}
+.fabm button{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:22px;padding:10px 18px;font-size:15px;font-weight:600;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.qbar{background:#fff3d1;color:#5c4100;padding:10px 16px;font-size:14px;display:flex;gap:10px;align-items:center;position:sticky;top:62px;z-index:19}.qbar button{margin-left:auto;background:#5c4100;color:#fff;border:0;border-radius:10px;padding:7px 12px;font-size:13.5px;white-space:nowrap}
+@media (prefers-color-scheme:dark){.qbar{background:#3d3112;color:#f3dfa6}.qbar button{background:#f3dfa6;color:#3d3112}}
+textarea.q{font-family:inherit;line-height:1.55}
+.lbl{font-size:13px;color:var(--mut);margin:0 2px 5px;display:block}
 </style>
 </head>
 <body>
@@ -89,7 +96,7 @@ input.q,input.pin,select.q{width:100%;border:1px solid var(--line);background:va
 const CLIENT_ID = '112758905019-13bj3secbsfgv1etguvqt8hk5hjr3aed.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 const FILE = 'dju-mobile.json';
-const LS = { tok: 'djum.tok', pin: 'djum.pin', enc: 'djum.enc' };
+const LS = { tok: 'djum.tok', pin: 'djum.pin', enc: 'djum.enc', spin: 'djum.spin' };
 const $app = document.getElementById('app');
 const S = { data: null, token: null, note: '', ui: {} };
 
@@ -145,11 +152,11 @@ function screenLogin(msg) {
 }
 function screenPin(enc, msg) {
   const inp = h('input', { class: 'pin', type: 'password', inputmode: 'numeric', autocomplete: 'off', placeholder: '모바일 PIN', maxlength: '8' });
-  const remember = h('input', { type: 'checkbox', id: 'rem', checked: localStorage.getItem(LS.pin) ? 'checked' : null });
+  const remember = h('input', { type: 'checkbox', id: 'rem', checked: localStorage.getItem('djum.nopin') ? null : 'checked' });
   const err = h('div', { class: 'err' }, msg || '');
   const go = async () => {
     const pin = inp.value.trim(); if (!pin) { err.textContent = 'PIN을 입력해 주세요.'; return; }
-    try { const data = await decrypt(enc, pin); if (remember.checked) localStorage.setItem(LS.pin, pin); else localStorage.removeItem(LS.pin); show(data); }
+    try { const data = await decrypt(enc, pin); sessionStorage.setItem(LS.spin, pin); if (remember.checked) { localStorage.setItem(LS.pin, pin); localStorage.removeItem('djum.nopin'); } else { localStorage.removeItem(LS.pin); localStorage.setItem('djum.nopin', '1'); } show(data); }
     catch (e) { err.textContent = 'PIN이 맞지 않습니다. PC의 환경설정 > 휴대폰 연동에서 정한 PIN을 넣어 주세요.'; inp.value = ''; inp.focus(); }
   };
   inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
@@ -196,8 +203,8 @@ async function fetchData() {
 }
 async function rememberAcct() { try { if (localStorage.getItem('djum.acct')) return; const r = await (await gget('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)')).json(); if (r.user && r.user.emailAddress) localStorage.setItem('djum.acct', r.user.emailAddress); } catch (e) { /* 없어도 됨 */ } }
 async function openEnc(enc, note) {
-  const pin = localStorage.getItem(LS.pin);
-  if (pin) { try { show(await decrypt(enc, pin), note); return; } catch (e) { localStorage.removeItem(LS.pin); screenPin(enc, 'PIN이 바뀌었습니다. 새 PIN을 입력해 주세요.'); return; } }
+  const pin = localStorage.getItem(LS.pin) || sessionStorage.getItem(LS.spin); // 기억한 PIN 또는 이번에 앱을 켠 동안 넣은 PIN
+  if (pin) { try { show(await decrypt(enc, pin), note); return; } catch (e) { localStorage.removeItem(LS.pin); sessionStorage.removeItem(LS.spin); screenPin(enc, 'PIN이 바뀌었습니다. 새 PIN을 입력해 주세요.'); return; } }
   screenPin(enc);
 }
 function openCached(note) { try { openEnc(JSON.parse(localStorage.getItem(LS.enc)), note || '오프라인 보기'); } catch (e) { screenLogin('저장된 내용이 없습니다.'); } }
@@ -205,21 +212,22 @@ async function decrypt(enc, pin) {
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey']);
   const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: ub64(enc.salt), iterations: enc.it || 210000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: ub64(enc.iv) }, key, ub64(enc.ct));
+  S.pin = pin;
   return JSON.parse(new TextDecoder().decode(pt));
 }
 function refresh() { const tk = JSON.parse(sessionStorage.getItem(LS.tok) || 'null'); if (tk && tk.exp > Date.now()) { S.token = tk.t; fetchData(); } else login(); }
 function logout() {
   if (!confirm('이 기기에서 로그아웃할까요?\n(기억한 PIN과 저장된 내용을 지웁니다)')) return;
-  Object.values(LS).concat('djum.acct').forEach((k) => { localStorage.removeItem(k); sessionStorage.removeItem(k); });
+  Object.values(LS).concat('djum.acct', 'djum.nopin', 'djum.q').forEach((k) => { localStorage.removeItem(k); sessionStorage.removeItem(k); });
   if (S.token) fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(S.token), { method: 'POST' }).catch(() => {});
   S.data = null; S.token = null; history.replaceState(null, '', location.pathname); screenLogin('로그아웃했습니다.');
 }
 
 /* ── 데이터 정리 ── */
-function show(data, note) {
-  const d = Object.assign({ workreqs: [], tasks: [], events: [], hol: {}, annual: [], memos: [], budget: [] }, data);
-  d.byTask = Object.fromEntries(d.tasks.map((t) => [t.id, t]));
-  S.data = d; S.note = note || ''; render();
+async function show(data, note) {
+  const d = Object.assign({ workreqs: [], tasks: [], events: [], hol: {}, annual: [], memos: [], budget: [], eventCats: [], applied: [] }, data);
+  S.raw = JSON.parse(JSON.stringify(d)); S.note = note || '';
+  await Q.load(); Q.reconcile(d.applied); S.data = Q.overlay(); render(); Q.flush();
 }
 const openTasks = () => S.data.tasks.filter((t) => !t.done);
 const dueOf = (t) => t.due || t.e || '';
@@ -229,26 +237,26 @@ const marks = (e, day) => e.kind !== 'task' || day === e.s || day === e.e; // �
 
 /* ── 화면 이동 (휴대폰 뒤로가기 버튼으로 돌아감) ── */
 const TITLES = { home: '대시보드', cal: '통합 캘린더', tasks: '업무관리', todo: '할 일', wr: '작업의뢰', budget: '예산', memo: '메모장', hist: '업무이력', more: '전체 메뉴' };
-function route() { const [p, ...rest] = (location.hash.slice(1) || 'home').split('/'); return { p: TITLES[p] || ['task', 'wrd', 'memod', 'acc'].includes(p) ? p : 'home', arg: rest.map(decodeURIComponent) }; }
+function route() { const [p, ...rest] = (location.hash.slice(1) || 'home').split('/'); return { p: TITLES[p] || ['task', 'wrd', 'memod', 'acc', 'memoe', 'evf'].includes(p) ? p : 'home', arg: rest.map(decodeURIComponent) }; }
 function go(hash) { if (location.hash !== '#' + hash) location.hash = hash; else render(); }
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
 
 function render() {
   if (!S.data) return;
   const { p, arg } = route(), d = S.data;
-  const detail = ['task', 'wrd', 'memod', 'acc'].includes(p);
-  const titles = { task: '업무 상세', wrd: '작업의뢰 상세', memod: '메모', acc: '예산 세부' };
+  const detail = ['task', 'wrd', 'memod', 'acc', 'memoe', 'evf'].includes(p);
+  const titles = { task: '업무 상세', wrd: '작업의뢰 상세', memod: '메모', acc: '예산 세부', memoe: '메모 쓰기', evf: arg[0] === 'new' ? '일정 추가' : '일정 수정' };
   const top = h('div', { class: 'top' },
     detail ? h('button', { class: 'ib', onclick: () => history.back(), 'aria-label': '뒤로' }, '←') : null,
-    h('div', { class: 't' }, detail ? titles[p] : (p === 'home' ? 'DJU Work Desk' : TITLES[p]), h('span', { class: 's' }, (S.note ? S.note + ' · ' : '') + 'PC 기준 ' + stamp(d.at))),
+    h('div', { class: 't' }, detail ? titles[p] : (p === 'home' ? 'DJU Work Desk' : TITLES[p]), h('span', { class: 's' }, (S.note ? S.note + ' · ' : '') + 'PC 기준 ' + stamp(d.at) + Q.label())),
     h('button', { class: 'ib', onclick: refresh, 'aria-label': '새로 고침' }, '↻'));
   const main = h('main');
   try {
-    ({ home: vHome, cal: vCal, tasks: vTasks, todo: vTodo, wr: vWr, budget: vBudget, memo: vMemo, hist: vHist, more: vMore, task: vTask, wrd: vWrd, memod: vMemod, acc: vAcc })[p](main, arg);
+    ({ home: vHome, cal: vCal, tasks: vTasks, todo: vTodo, wr: vWr, budget: vBudget, memo: vMemo, hist: vHist, more: vMore, task: vTask, wrd: vWrd, memod: vMemod, acc: vAcc, memoe: vMemoEdit, evf: vEvForm })[p](main, arg);
   } catch (e) { main.appendChild(h('div', { class: 'empty' }, '이 화면을 그리지 못했습니다: ' + e.message)); }
-  const tabFor = { home: 'home', cal: 'cal', tasks: 'tasks', task: 'tasks', wr: 'wr', wrd: 'wr' }[p] || 'more';
+  const tabFor = { home: 'home', cal: 'cal', evf: 'cal', tasks: 'tasks', task: 'tasks', wr: 'wr', wrd: 'wr' }[p] || 'more';
   const tab = (id, ic, label) => h('button', { class: tabFor === id ? 'on' : '', onclick: () => go(id) }, SVG(IC[ic]), label);
-  $app.replaceChildren(top, main, h('nav', { class: 'tabs' }, tab('home', 'home', '홈'), tab('cal', 'cal', '캘린더'), tab('tasks', 'tasks', '업무'), tab('wr', 'wr', '작업의뢰'), tab('more', 'more', '전체')));
+  $app.replaceChildren(...[top, Q.banner(), main, ['home', 'todo', 'cal', 'memo'].includes(p) ? fab() : null].filter(Boolean), h('nav', { class: 'tabs' }, tab('home', 'home', '홈'), tab('cal', 'cal', '캘린더'), tab('tasks', 'tasks', '업무'), tab('wr', 'wr', '작업의뢰'), tab('more', 'more', '전체')));
 }
 const sec = (title, count, moreHash) => h('div', { class: 'sec' }, h('h2', null, title), count != null ? h('span', { class: 'c' }, count) : null, moreHash ? h('button', { class: 'more', onclick: () => go(moreHash) }, '전체 보기 ›') : null);
 const card = (...kids) => h('div', { class: 'card' }, ...kids);
@@ -269,9 +277,10 @@ function wrRow(r) {
     h('div', { class: 'mt' }, [r.f, [r.b, r.rm].filter(Boolean).join(' '), r.wk].filter(Boolean).join(' · ')));
 }
 function evRow(e, showDate) {
-  return h('div', { class: 'it' + (e.task ? ' tap' : ''), onclick: e.task ? () => go('task/' + e.task) : null },
+  const open = e.task ? () => go('task/' + e.task) : e.ed ? () => go('evf/' + e.id) : null;
+  return h('div', { class: 'it' + (open ? ' tap' : ''), onclick: open },
     h('div', { class: 'row', style: 'flex-wrap:nowrap;align-items:flex-start' }, h('span', { class: 'dot', style: { background: e.cc || '#888', marginTop: '8px' } }),
-      h('div', { style: 'flex:1;min-width:0' }, h('div', { class: 'tt' }, (e.time ? e.time + ' ' : '') + e.t),
+      h('div', { style: 'flex:1;min-width:0' }, h('div', { class: 'tt' }, e.star ? h('span', { class: 'star' }, '★ ') : null, (e.time ? e.time + ' ' : '') + e.t),
         h('div', { class: 'mt' }, [e.kind === 'task' ? '업무' : e.cat, e.s !== e.e ? `${mdw(e.s)} ~ ${mdw(e.e)}` : (showDate ? mdw(e.s) : '')].filter(Boolean).join(' · ')),
         e.dt ? h('div', { class: 'mt' }, e.dt) : null)));
 }
@@ -331,7 +340,7 @@ function vCal(m) {
   const mv = (n) => { const x = new Date(Y, M - 1 + n, 1); S.ui.calMon = `${x.getFullYear()}-${pad(x.getMonth() + 1)}`; render(); };
   m.appendChild(h('div', { class: 'cal' }, h('div', { class: 'calh' }, h('button', { onclick: () => mv(-1) }, '‹'), h('b', { class: 'tap', onclick: () => { S.ui.calSel = t; S.ui.calMon = t.slice(0, 7); render(); } }, `${Y}년 ${M}월`), h('button', { onclick: () => mv(1) }, '›')), grid));
   const sel = S.ui.calSel, evs = eventsOn(sel);
-  m.appendChild(sec(`${mdw(sel)}${sel === t ? ' · 오늘' : ''}`, d.hol[sel] || (evs.length ? `${evs.length}건` : null)));
+  const sh = sec(`${mdw(sel)}${sel === t ? ' · 오늘' : ''}`, d.hol[sel] || (evs.length ? `${evs.length}건` : null)); sh.appendChild(h('button', { class: 'more', onclick: () => go('evf/new/' + sel) }, '+ 일정 추가')); m.appendChild(sh);
   m.appendChild(card(evs.length ? evs.map((e) => evRow(e)) : h('div', { class: 'muted' }, '일정이 없습니다.')));
   const up = d.events.filter((e) => e.s > sel).slice(0, 15);
   if (up.length) { m.appendChild(sec('다가오는 일정')); m.appendChild(card(up.map((e) => evRow(e, true)))); }
@@ -360,11 +369,15 @@ function vTask(m, [id]) {
     h('div', { class: 'btitle' }, t.n),
     kv('기간', t.s && t.e ? `${fmt(t.s)} ~ ${fmt(t.e)}` : ''), kv('기한', t.due ? fmt(t.due) : ''), kv('설명', t.desc), kv('등록일', fmt(t.ca)), kv('완료일', fmt(t.da))));
   if (t.body) { m.appendChild(sec('작업 설명')); m.appendChild(card(h('div', { class: 'pre' }, t.body))); }
+  m.appendChild(h('button', { class: 'btn' + (t.done ? ' sub' : ''), style: 'margin:0 0 4px', onclick: () => { Q.add({ type: 'task.done', tid: t.id, done: !t.done }); toast(t.done ? '다시 진행 중으로 바꿨습니다' : '완료로 표시했습니다'); } }, t.done ? '↺ 다시 진행 중으로' : '✓ 완료 처리'));
   m.appendChild(sec('진행경과', t.p.length || null));
+  const pt = h('textarea', { class: 'q', rows: '2', placeholder: '진행경과 한 줄 추가 (예: 업체 견적 접수)', style: 'resize:vertical;margin:0 0 8px' });
+  const pd = h('input', { class: 'q', type: 'date', value: today(), style: 'margin:0;flex:1' });
+  m.appendChild(card(pt, h('div', { class: 'row', style: 'flex-wrap:nowrap' }, pd, h('button', { class: 'btn', style: 'margin:0;width:auto;padding:11px 20px', onclick: () => { if (!pt.value.trim()) { pt.focus(); return; } Q.add({ type: 'task.prog', tid: t.id, pid: uid(), text: pt.value.trim(), date: pd.value || today() }); toast('진행경과를 추가했습니다'); } }, '추가'))));
   m.appendChild(card(t.p.length ? h('div', { class: 'tl' }, t.p.slice().reverse().map((p) => h('div', { class: 'p' }, h('div', { class: 'mt', style: 'margin:0' }, fmt(p.d) + (p.ok ? ' · 완료' : '')), h('div', { class: 'pre' }, p.t)))) : h('div', { class: 'muted' }, '기록된 진행경과가 없습니다.')));
   const wr = S.data.workreqs.find((r) => r.task === t.id);
   if (wr) { m.appendChild(sec('연결된 작업의뢰')); m.appendChild(card(wrRow(wr))); }
-  m.appendChild(h('div', { class: 'muted', style: 'text-align:center;margin-top:8px' }, '보기 전용 · 수정은 PC에서 해 주세요'));
+  m.appendChild(h('div', { class: 'muted', style: 'text-align:center;margin-top:8px' }, '업무 내용·기간 수정은 PC에서 해 주세요'));
 }
 
 /* ── 할 일 ── */
@@ -372,6 +385,11 @@ function vTodo(m) {
   const d = S.data, t = today(), wk = addDays(t, 7);
   const all = d.tasks.filter((x) => x.todo), open = all.filter((x) => !x.done).sort(byDue);
   const groups = [['지났거나 오늘', (x) => !dueOf(x) || dueOf(x) <= t], ['이번 주', (x) => dueOf(x) > t && dueOf(x) <= wk], ['나중', (x) => dueOf(x) > wk]];
+  const ti = h('input', { class: 'q', placeholder: '할 일 추가', style: 'margin:0 0 8px', enterkeyhint: 'done' });
+  const td = h('input', { class: 'q', type: 'date', value: t, style: 'margin:0;flex:1' });
+  const addT = () => { if (!ti.value.trim()) { ti.focus(); return; } Q.add({ type: 'todo.add', tid: uid(), name: ti.value.trim(), due: td.value || '' }); toast('할 일을 추가했습니다'); };
+  ti.addEventListener('keydown', (e) => { if (e.key === 'Enter') addT(); });
+  m.appendChild(card(ti, h('div', { class: 'row', style: 'flex-wrap:nowrap' }, td, h('button', { class: 'btn', style: 'margin:0;width:auto;padding:11px 20px', onclick: addT }, '추가'))));
   let any = false;
   groups.forEach(([n, f]) => { const a = open.filter(f); if (a.length) { any = true; m.appendChild(h('div', { class: 'dh' }, `${n} ${a.length}`)); m.appendChild(card(a.map(todoRow))); } });
   if (!any) m.appendChild(empty('남은 할 일이 없습니다.'));
@@ -381,7 +399,7 @@ function vTodo(m) {
 function todoRow(x) {
   const late = !x.done && dueOf(x) && dueOf(x) < today();
   return h('div', { class: 'it tap', onclick: () => go('task/' + x.id) }, h('div', { class: 'row', style: 'flex-wrap:nowrap;align-items:flex-start;gap:10px' },
-    h('span', { class: 'ck' + (x.done ? ' on' : '') }, x.done ? '✓' : ''),
+    h('span', { class: 'ck tap' + (x.done ? ' on' : ''), style: 'width:24px;height:24px', onclick: (e) => { e.stopPropagation(); Q.add({ type: 'task.done', tid: x.id, done: !x.done }); } }, x.done ? '✓' : ''),
     h('div', { style: 'flex:1;min-width:0' }, h('div', { class: 'tt', style: x.done ? 'color:var(--mut);text-decoration:line-through' : '' }, x.n),
       dueOf(x) || x.da ? h('div', { class: 'mt', style: late ? 'color:var(--red)' : '' }, x.done ? `완료 ${fmt(x.da)}` : `${mdw(dueOf(x))}${late ? ' · 기한 지남' : ''}`) : null),
     x.star ? h('span', { class: 'star' }, '★') : null));
@@ -419,9 +437,12 @@ function vWrd(m, [id]) {
     kv('완료요청일', fmt(r.due)), kv('접수일', fmt(r.rcv)), kv('작업자', r.wk)));
   if (r.c) { m.appendChild(sec('의뢰내용')); m.appendChild(card(h('div', { class: 'pre' }, r.c))); }
   if (r.res) { m.appendChild(sec('처리 내용')); m.appendChild(card(h('div', { class: 'pre' }, r.res))); }
-  if (r.memo) { m.appendChild(sec('내 메모')); m.appendChild(card(h('div', { class: 'pre' }, r.memo))); }
+  m.appendChild(h('button', { class: 'btn sub', style: 'margin:14px 0 0', onclick: () => Q.add({ type: 'wr.star', wid: r.id, star: !r.star }) }, r.star ? '★ 즐겨찾기 해제' : '☆ 즐겨찾기'));
+  m.appendChild(sec('내 메모'));
+  const wm = h('textarea', { class: 'q', rows: '4', placeholder: '메모 (PC 작업의뢰 메모와 같은 칸)', style: 'resize:vertical;margin:0 0 8px' }); wm.value = r.memo || '';
+  m.appendChild(card(wm, h('button', { class: 'btn', style: 'margin:0', onclick: () => { Q.add({ type: 'wr.memo', wid: r.id, memo: wm.value }); toast('메모를 저장했습니다'); } }, '메모 저장')));
   if (r.task && S.data.byTask[r.task]) { m.appendChild(sec('연결된 업무')); m.appendChild(card(taskRow(S.data.byTask[r.task]))); }
-  m.appendChild(h('div', { class: 'muted', style: 'text-align:center;margin-top:8px' }, '보기 전용 · 포털 출력과 수정은 PC에서 해 주세요'));
+  m.appendChild(h('div', { class: 'muted', style: 'text-align:center;margin-top:8px' }, '포털 출력은 PC에서 해 주세요'));
 }
 
 /* ── 예산 ── */
@@ -469,6 +490,7 @@ function vMemo(m) {
   const box = h('div');
   const draw = () => { const q = u.mq.trim().toLowerCase(); const a = S.data.memos.filter((x) => !q || (x.t + ' ' + x.b).toLowerCase().includes(q)); box.replaceChildren(h('div', { class: 'muted', style: 'margin:0 4px 8px' }, `${a.length}개`), a.length ? card(a.map(memoRow)) : empty(q ? '검색 결과가 없습니다.' : '메모가 없습니다.')); };
   qi.addEventListener('input', () => { u.mq = qi.value; draw(); });
+  m.appendChild(h('button', { class: 'btn', style: 'margin:0 0 12px', onclick: () => go('memoe/new') }, '+ 새 메모'));
   m.appendChild(qi); m.appendChild(box); draw();
 }
 function vMemod(m, [id]) {
@@ -476,6 +498,7 @@ function vMemod(m, [id]) {
   m.appendChild(card(h('div', { class: 'btitle', style: 'margin-top:0' }, (x.pin ? '📌 ' : '') + (x.t || '제목 없음')), h('div', { class: 'mt' }, '수정 ' + stamp(x.u)),
     h('div', { class: 'pre', style: 'margin-top:12px;font-size:16px' }, x.b || '(내용 없음)'),
     x.img ? h('div', { class: 'note' }, `그림 ${x.img}개는 PC에서 볼 수 있습니다.`) : null));
+  m.appendChild(x.tr ? h('div', { class: 'muted', style: 'text-align:center' }, '아주 긴 메모라 PC에서만 고칠 수 있습니다.') : h('button', { class: 'btn', onclick: () => go('memoe/' + x.id) }, '✎ 고치기'));
 }
 
 /* ── 업무이력 ── */
@@ -523,6 +546,116 @@ function vMore(m) {
   m.appendChild(h('button', { class: 'btn sub', onclick: logout }, '이 기기에서 로그아웃'));
 }
 
+/* ── 휴대폰에서 고치기: 변경 요청을 모아 PIN으로 암호화해서 드라이브에 올리면 PC가 받아 반영 ── */
+const uid = () => Date.now().toString(36) + Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, '0')).join('');
+const b64 = (u8) => { let x = ''; for (let i = 0; i < u8.length; i += 0x8000) x += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(x); };
+async function encrypt(obj, pin) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(pin)), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 210000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(obj))));
+  return { v: 1, kdf: 'PBKDF2-SHA256', it: 210000, salt: b64(salt), iv: b64(iv), ct: b64(ct), at: Date.now() };
+}
+const Q = { pend: [], sent: [], busy: false, err: '', key: 'djum.q' };
+Q.load = async () => { Q.pend = []; Q.sent = []; const raw = localStorage.getItem(Q.key); if (!raw || !S.pin) return; try { const o = await decrypt(JSON.parse(raw), S.pin); Q.pend = o.pend || []; Q.sent = o.sent || []; } catch (e) { /* PIN이 바뀐 경우 */ } };
+Q.save = async () => { if (!S.pin) return; if (!Q.pend.length && !Q.sent.length) { localStorage.removeItem(Q.key); return; } localStorage.setItem(Q.key, JSON.stringify(await encrypt({ pend: Q.pend, sent: Q.sent }, S.pin))); };
+Q.reconcile = (applied) => { const a = new Set(applied || []); Q.sent = Q.sent.filter((o) => !a.has(o.id) && Date.now() - o.ts < 14 * 864e5); Q.save(); };
+Q.overlay = () => {
+  const d = JSON.parse(JSON.stringify(S.raw));
+  for (const op of Q.sent.concat(Q.pend)) { try { applyLocal(d, op); } catch (e) { /* 무시 */ } }
+  d.byTask = Object.fromEntries(d.tasks.map((t) => [t.id, t]));
+  return d;
+};
+Q.add = (op) => { op.id = uid(); op.ts = Date.now(); Q.pend.push(op); S.data = Q.overlay(); render(); Q.save().then(() => Q.flush()); };
+Q.label = () => Q.pend.length ? ` · 보내기 대기 ${Q.pend.length}건` : Q.sent.length ? ` · PC 반영 대기 ${Q.sent.length}건` : '';
+Q.banner = () => {
+  if (!Q.pend.length || !Q.err) return null;
+  if (Q.err === 'login') return h('div', { class: 'qbar' }, `고친 내용 ${Q.pend.length}건이 휴대폰에만 있습니다.`, h('button', { onclick: login }, '로그인하고 보내기'));
+  return h('div', { class: 'qbar' }, `고친 내용 ${Q.pend.length}건을 아직 못 보냈습니다. 인터넷이 되면 자동으로 보냅니다.`, h('button', { onclick: () => Q.flush() }, '다시 보내기'));
+};
+Q.flush = async () => {
+  if (Q.busy || !Q.pend.length || !S.pin) return;
+  const tk = JSON.parse(sessionStorage.getItem(LS.tok) || 'null');
+  if (!tk || tk.exp < Date.now()) { if (Q.err !== 'login') { Q.err = 'login'; render(); } return; }
+  S.token = tk.t; Q.busy = true;
+  try {
+    const ops = Q.pend.slice(), enc = await encrypt({ v: 1, ops }, S.pin), bd = 'djb' + uid();
+    const meta = { name: `dju-ops-${Date.now()}-${uid().slice(-6)}.json`, parents: ['appDataFolder'] };
+    const body = `--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${bd}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(enc)}\r\n--${bd}--`;
+    const r = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', { method: 'POST', headers: { Authorization: 'Bearer ' + S.token, 'Content-Type': 'multipart/related; boundary=' + bd }, body });
+    if (r.status === 401) { sessionStorage.removeItem(LS.tok); Q.err = 'login'; return; }
+    if (!r.ok) throw new Error(String(r.status));
+    const sentIds = new Set(ops.map((o) => o.id)); Q.sent.push(...ops); Q.pend = Q.pend.filter((o) => !sentIds.has(o.id)); Q.err = '';
+    await Q.save();
+  } catch (e) { Q.err = 'net'; }
+  finally { Q.busy = false; if (S.data) render(); }
+};
+window.addEventListener('online', () => Q.flush());
+setInterval(() => Q.flush(), 60000);
+function applyLocal(d, op) {
+  const t = op.tid ? d.tasks.find((x) => x.id === op.tid) : null;
+  switch (op.type) {
+    case 'todo.add': if (!d.tasks.some((x) => x.id === op.tid)) d.tasks.push({ id: op.tid, n: op.name, todo: true, cat: '', cc: '', st: '', sc: '', done: false, pr: '', pc: '', due: op.due || '', s: '', e: '', star: false, desc: '', body: '', p: [], ca: today(), da: '', ua: op.ts }); break;
+    case 'task.done': if (t) { t.done = !!op.done; t.da = op.done ? today() : ''; t.st = op.done ? '완료' : '진행'; t.sc = op.done ? '#2e8b3a' : '#1f6fd0'; } break;
+    case 'task.prog': if (t) t.p.push({ d: op.date, t: op.text, ok: false }); break;
+    case 'memo.save': { const x = d.memos.find((y) => y.id === op.mid); if (x) Object.assign(x, { t: op.title, b: op.body, u: op.ts }); else d.memos.unshift({ id: op.mid, t: op.title, b: op.body, pin: false, u: op.ts, img: 0 }); d.memos.sort((a, b) => (b.pin - a.pin) || (b.u - a.u)); break; }
+    case 'wr.memo': { const r = d.workreqs.find((y) => y.id === op.wid); if (r) r.memo = op.memo; break; }
+    case 'wr.star': { const r = d.workreqs.find((y) => y.id === op.wid); if (r) r.star = !!op.star; break; }
+    case 'ev.save': {
+      const c = d.eventCats.find((y) => y.id === op.cat) || { name: '', c: '#888' };
+      const o = { id: op.eid, cid: op.cat, ed: true, star: !!op.star, t: op.title, s: op.start, e: op.end || op.start, time: '', cat: c.name, cc: c.c, kind: 'event', task: '', dt: op.detail || '' };
+      const i = d.events.findIndex((y) => y.id === op.eid); if (i >= 0) d.events[i] = o; else d.events.push(o);
+      d.events.sort((a, b) => (a.s + a.time).localeCompare(b.s + b.time)); break;
+    }
+    case 'ev.del': d.events = d.events.filter((y) => y.id !== op.eid); break;
+  }
+}
+function fab() {
+  const box = h('div');
+  const menu = h('div', { class: 'fabm', style: 'display:none' },
+    h('button', { onclick: () => { go('todo'); setTimeout(() => { const i = document.querySelector('main input.q'); if (i) i.focus(); }, 80); } }, '☑ 할 일 추가'),
+    h('button', { onclick: () => go('evf/new/' + ((route().p === 'cal' && S.ui.calSel) || today())) }, '📅 일정 추가'),
+    h('button', { onclick: () => go('memoe/new') }, '✎ 메모 쓰기'));
+  const b = h('button', { class: 'fab', 'aria-label': '추가', onclick: () => { const on = menu.style.display === 'none'; menu.style.display = on ? 'flex' : 'none'; b.textContent = on ? '×' : '+'; } }, '+');
+  box.append(menu, b); return box;
+}
+function vMemoEdit(m, [id]) {
+  const x = id === 'new' ? null : S.data.memos.find((y) => y.id === id);
+  if (id !== 'new' && (!x || x.tr)) { m.appendChild(empty('이 메모는 휴대폰에서 고칠 수 없습니다.')); return; }
+  const mid = x ? x.id : (S.ui.newMid = S.ui.newMid || uid());
+  const ti = h('input', { class: 'q', placeholder: '제목', value: x ? x.t : '' });
+  const bo = h('textarea', { class: 'q', rows: '16', placeholder: '내용', style: 'resize:vertical;min-height:50vh' }); bo.value = x ? x.b : '';
+  m.append(ti, bo, h('button', { class: 'btn', onclick: () => {
+    if (!ti.value.trim() && !bo.value.trim()) { ti.focus(); return; }
+    Q.add({ type: 'memo.save', mid, title: ti.value.trim(), body: bo.value }); S.ui.newMid = null; toast('메모를 저장했습니다'); history.back();
+  } }, '저장'));
+  if (x && x.img) m.appendChild(h('div', { class: 'note' }, `그림 ${x.img}개는 그대로 남습니다.`));
+}
+function vEvForm(m, [id, date]) {
+  const d = S.data, ev = id === 'new' ? null : d.events.find((e) => e.id === id && e.ed);
+  if (id !== 'new' && !ev) { m.appendChild(empty('이 일정은 휴대폰에서 고칠 수 없습니다. (업무 기간·구글 캘린더 일정 등)')); return; }
+  const eid = ev ? ev.id : (S.ui.newEid = S.ui.newEid || uid());
+  const cats = d.eventCats.length ? d.eventCats : [{ id: 'work', name: '업무', c: '#1f6fd0' }];
+  const ti = h('input', { class: 'q', placeholder: '일정명', value: ev ? ev.t : '' });
+  const ca = h('select', { class: 'q' }, cats.map((c) => { const o = h('option', { value: c.id }, c.name); if (c.id === (ev ? ev.cid : (cats.some((z) => z.id === 'work') ? 'work' : cats[0].id))) o.selected = true; return o; }));
+  const sd = h('input', { class: 'q', type: 'date', value: ev ? ev.s : (date || today()) });
+  const ed = h('input', { class: 'q', type: 'date', value: ev ? ev.e : (date || today()) });
+  sd.addEventListener('change', () => { if (!ed.value || ed.value < sd.value) ed.value = sd.value; });
+  const dt = h('textarea', { class: 'q', rows: '4', placeholder: '상세내용', style: 'resize:vertical' }); dt.value = ev ? ev.dt : '';
+  const st = h('input', { type: 'checkbox', style: 'width:20px;height:20px' }); st.checked = ev ? ev.star : false;
+  m.append(card(
+    h('label', { class: 'lbl' }, '일정명'), ti, h('label', { class: 'lbl' }, '분류'), ca,
+    h('div', { class: 'row', style: 'flex-wrap:nowrap;gap:10px' }, h('div', { style: 'flex:1;min-width:0' }, h('label', { class: 'lbl' }, '시작일'), sd), h('div', { style: 'flex:1;min-width:0' }, h('label', { class: 'lbl' }, '종료일'), ed)),
+    h('label', { class: 'lbl' }, '상세내용'), dt, h('label', { class: 'row', style: 'gap:8px;font-size:15px' }, st, '★ 중요 일정')));
+  m.appendChild(h('button', { class: 'btn', onclick: () => {
+    if (!ti.value.trim()) { ti.focus(); toast('일정명을 입력해 주세요'); return; }
+    if (!sd.value) { toast('시작일을 입력해 주세요'); return; }
+    Q.add({ type: 'ev.save', eid, title: ti.value.trim(), cat: ca.value, start: sd.value, end: ed.value && ed.value >= sd.value ? ed.value : sd.value, detail: dt.value, star: st.checked });
+    S.ui.newEid = null; S.ui.calSel = sd.value; S.ui.calMon = sd.value.slice(0, 7); toast('일정을 저장했습니다'); history.back();
+  } }, '저장'));
+  if (ev) m.appendChild(h('button', { class: 'btn sub', style: 'color:var(--red)', onclick: () => { if (!confirm(`'${ev.t}' 일정을 지울까요?`)) return; Q.add({ type: 'ev.del', eid: ev.id }); toast('일정을 지웠습니다'); history.back(); } }, '일정 삭제'));
+}
+
 /* ── 시작 ── */
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 (function start() {
@@ -531,7 +664,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
   if (got) sessionStorage.setItem(LS.tok, JSON.stringify(got));
   const tk = JSON.parse(sessionStorage.getItem(LS.tok) || 'null');
   if (tk && tk.exp > Date.now()) { S.token = tk.t; fetchData(); return; }
-  if (localStorage.getItem(LS.enc) && localStorage.getItem(LS.pin)) { openCached('저장된 내용'); return; }
+  if (localStorage.getItem(LS.enc) && (localStorage.getItem(LS.pin) || sessionStorage.getItem(LS.spin))) { openCached('저장된 내용'); return; }
   screenLogin();
 })();
 </script>
