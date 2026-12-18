@@ -1,0 +1,43 @@
+name: APK 만들기
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ['android/**', '.github/workflows/apk.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - name: 서명 키 준비
+        env: { KS_B64: '${{ secrets.KEYSTORE_B64 }}' }
+        run: |
+          if [ -z "$KS_B64" ]; then echo "::error::저장소 Settings > Secrets and variables > Actions 에 KEYSTORE_B64 와 KEYSTORE_PASS 를 먼저 넣어 주세요."; exit 1; fi
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/dju.jks"
+      - name: APK 빌드
+        working-directory: android
+        env:
+          KS_PATH: '${{ runner.temp }}/dju.jks'
+          KS_PASS: '${{ secrets.KEYSTORE_PASS }}'
+          VERSION_CODE: '${{ github.run_number }}'
+          VERSION_NAME: '1.${{ github.run_number }}'
+        run: gradle assembleRelease --no-daemon
+      - name: 파일 이름 정리
+        run: cp android/app/build/outputs/apk/release/app-release.apk "DJU-Work-Desk-1.${{ github.run_number }}.apk"
+      - uses: actions/upload-artifact@v4
+        with: { name: DJU-Work-Desk-apk, path: 'DJU-Work-Desk-*.apk' }
+      - name: 릴리스에 올리기 (휴대폰에서 바로 받기용)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: 'apk-1.${{ github.run_number }}'
+          name: 'DJU Work Desk 1.${{ github.run_number }}'
+          files: 'DJU-Work-Desk-*.apk'
+          make_latest: true
