@@ -381,7 +381,8 @@ function vTask(m, [id]) {
 }
 
 /* ── 할 일 ── */
-function vTodo(m) {
+function vTodo(m, arg) {
+  if (arg && arg[0] === 'add') setTimeout(() => { const i = document.querySelector('main input.q'); if (i) i.focus(); }, 120);
   const d = S.data, t = today(), wk = addDays(t, 7);
   const all = d.tasks.filter((x) => x.todo), open = all.filter((x) => !x.done).sort(byDue);
   const groups = [['지났거나 오늘', (x) => !dueOf(x) || dueOf(x) <= t], ['이번 주', (x) => dueOf(x) > t && dueOf(x) <= wk], ['나중', (x) => dueOf(x) > wk]];

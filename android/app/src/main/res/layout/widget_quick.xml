@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/w_bg" android:orientation="horizontal" android:padding="5dp">
+    <TextView android:id="@+id/q_todo" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+        android:layout_margin="3dp" android:background="@drawable/w_btn" android:gravity="center" android:text="☑ 할 일"
+        android:textColor="#163371" android:textSize="13sp" android:textStyle="bold" />
+    <TextView android:id="@+id/q_event" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+        android:layout_margin="3dp" android:background="@drawable/w_btn" android:gravity="center" android:text="📅 일정"
+        android:textColor="#163371" android:textSize="13sp" android:textStyle="bold" />
+    <TextView android:id="@+id/q_memo" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+        android:layout_margin="3dp" android:background="@drawable/w_btn" android:gravity="center" android:text="✎ 메모"
+        android:textColor="#163371" android:textSize="13sp" android:textStyle="bold" />
+    <TextView android:id="@+id/q_wr" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+        android:layout_margin="3dp" android:background="@drawable/w_btn" android:gravity="center" android:text="🛠 의뢰"
+        android:textColor="#163371" android:textSize="13sp" android:textStyle="bold" />
+</LinearLayout>
