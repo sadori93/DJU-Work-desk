@@ -11,11 +11,13 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 :root{--navy:#0c2252;--navy2:#163371;--acc:#1f4fa3;--bg:#f2f4f8;--card:#fff;--tx:#18202f;--tx2:#3d475c;--mut:#6b7489;--line:#e4e8f0;--soft:#f6f8fb;--red:#c62828;--redbg:#fdecec;--grn:#2e7d32;--yel:#b26a00;--sh:0 1px 2px rgba(16,24,40,.06)}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1218;--card:#191e28;--tx:#e9ecf3;--tx2:#c4cad8;--mut:#929bb0;--line:#2a3140;--soft:#202634;--redbg:#3a1d1f;--sh:none}}
+@media (prefers-color-scheme:dark){html[data-mode=auto]{--bg:#0f1218;--card:#191e28;--tx:#e9ecf3;--tx2:#c4cad8;--mut:#929bb0;--line:#2a3140;--soft:#202634;--redbg:#3a1d1f;--sh:none}}
+html[data-mode=dark]{--bg:#0f1218;--card:#191e28;--tx:#e9ecf3;--tx2:#c4cad8;--mut:#929bb0;--line:#2a3140;--soft:#202634;--redbg:#3a1d1f;--sh:none}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0}
 body{font-family:-apple-system,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Noto Sans KR",sans-serif;background:var(--bg);color:var(--tx);font-size:16px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
 button{font:inherit;color:inherit;cursor:pointer}
 .top{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px 16px;display:flex;align-items:center;gap:8px;box-shadow:0 1px 0 rgba(255,255,255,.06)}
+.top .logo{width:34px;height:34px;border-radius:9px;flex:none;background:#fff;object-fit:cover}
 .top .t{font-size:18px;font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
 .top .s{font-size:12px;color:#b9c6e4;font-weight:400;display:block}
 .ib{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:10px;min-width:40px;height:40px;font-size:18px;display:flex;align-items:center;justify-content:center}
@@ -84,8 +86,11 @@ input.q,input.pin,select.q,textarea.q{min-width:0;display:block;width:100%;borde
 .fabm{position:fixed;right:18px;bottom:calc(146px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:9px;align-items:flex-end;z-index:25}
 .fabm button{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:22px;padding:10px 18px;font-size:15px;font-weight:600;box-shadow:0 4px 12px rgba(0,0,0,.18)}
 .qbar{background:#fff3d1;color:#5c4100;padding:10px 16px;font-size:14px;display:flex;gap:10px;align-items:center;position:sticky;top:62px;z-index:19}.qbar button{margin-left:auto;background:#5c4100;color:#fff;border:0;border-radius:10px;padding:7px 12px;font-size:13.5px;white-space:nowrap}
-@media (prefers-color-scheme:dark){.qbar{background:#3d3112;color:#f3dfa6}.qbar button{background:#f3dfa6;color:#3d3112}}
+@media (prefers-color-scheme:dark){html[data-mode=auto] .qbar{background:#3d3112;color:#f3dfa6}html[data-mode=auto] .qbar button{background:#f3dfa6;color:#3d3112}}
+html[data-mode=dark] .qbar{background:#3d3112;color:#f3dfa6}html[data-mode=dark] .qbar button{background:#f3dfa6;color:#3d3112}
 textarea.q{font-family:inherit;line-height:1.55}
+.sw{display:flex;gap:10px;flex-wrap:wrap}.sw button{border:2px solid transparent;border-radius:14px;padding:6px;background:var(--soft);display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12.5px;min-width:64px}.sw button.on{border-color:var(--acc)}.sw i{display:block;width:40px;height:26px;border-radius:8px}
+.mrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.mrow:last-child{border-bottom:0}.mrow svg{width:22px;height:22px;color:var(--acc);flex:none}.mrow .nm{flex:1;font-size:15.5px}.mrow .ord{background:var(--soft);border:1px solid var(--line);border-radius:8px;width:34px;height:30px}.mrow input{width:22px;height:22px}
 .lbl{font-size:13px;color:var(--mut);margin:0 2px 5px;display:block}
 </style>
 </head>
@@ -115,6 +120,7 @@ const IC = {
   home: 'M4 11l8-7 8 7|M6 10v10h12V10|M10 20v-6h4v6', cal: 'M4 6h16v14H4z|M4 10h16|M8 3v4|M16 3v4', tasks: 'M9 6h11|M9 12h11|M9 18h11|M4 6l1 1 2-2|M4 12l1 1 2-2|M4 18l1 1 2-2',
   wr: 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.8-.6-.6-2.8z', more: 'M4 4h6v6H4z|M14 4h6v6h-6z|M4 14h6v6H4z|M14 14h6v6h-6z',
   todo: 'M4 5h16v14H4z|M8 12l3 3 5-6', budget: 'M3 7h18v12H3z|M3 11h18|M7 15h4', memo: 'M6 3h9l4 4v14H6z|M14 3v5h5|M9 13h7|M9 17h5', hist: 'M3 12a9 9 0 1 0 3-6.7|M3 4v5h5|M12 8v5l3 2',
+  set: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z|M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
   dash: 'M4 4h7v9H4z|M13 4h7v5h-7z|M13 11h7v9h-7z|M4 15h7v5H4z', out: 'M10 17l5-5-5-5|M15 12H3|M14 4h6v16h-6',
 };
 const pad = (n) => String(n).padStart(2, '0');
@@ -133,7 +139,7 @@ const ddTag = (s, done) => { const n = dday(s); if (n == null || done) return nu
 const chip = (text, color) => text ? h('span', { class: 'ch', style: { background: tint(color || '#8a94a8', .16), color: shade(color || '#8a94a8') } }, text) : null;
 const ub64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 function hex(c) { const m = /^#?([0-9a-f]{6})$/i.exec(c || ''); if (!m) return [138, 148, 168]; const v = parseInt(m[1], 16); return [v >> 16, (v >> 8) & 255, v & 255]; }
-const dark = () => matchMedia('(prefers-color-scheme: dark)').matches;
+const dark = () => { const md = document.documentElement.dataset.mode; return md === 'dark' || (md !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches); };
 function tint(c, a) { const [r, g, b] = hex(c); return `rgba(${r},${g},${b},${dark() ? a + .1 : a})`; }
 function shade(c) { const [r, g, b] = hex(c); const k = dark() ? 1.25 : .62; const f = (x) => Math.max(0, Math.min(255, Math.round(dark() ? x + (255 - x) * .35 : x * k))); return `rgb(${f(r)},${f(g)},${f(b)})`; }
 const WRC = { 신청: '#1f6fd0', 접수: '#d4571f', 진행중: '#c48a00', 작업완료: '#2e8b3a', 반려: '#7a8090', 작업불가: '#7a8090' };
@@ -236,7 +242,7 @@ function eventsOn(day) { return S.data.events.filter((e) => e.s <= day && day <=
 const marks = (e, day) => e.kind !== 'task' || day === e.s || day === e.e; // 긴 업무 기간은 시작·끝 날만 표시
 
 /* ── 화면 이동 (휴대폰 뒤로가기 버튼으로 돌아감) ── */
-const TITLES = { home: '대시보드', cal: '통합 캘린더', tasks: '업무관리', todo: '할 일', wr: '작업의뢰', budget: '예산', memo: '메모장', hist: '업무이력', more: '전체 메뉴' };
+const TITLES = { home: '대시보드', cal: '통합 캘린더', tasks: '업무관리', todo: '할 일', wr: '작업의뢰', budget: '예산', memo: '메모장', hist: '업무이력', more: '전체 메뉴', set: '설정' };
 function route() { const [p, ...rest] = (location.hash.slice(1) || 'home').split('/'); return { p: TITLES[p] || ['task', 'wrd', 'memod', 'acc', 'memoe', 'evf'].includes(p) ? p : 'home', arg: rest.map(decodeURIComponent) }; }
 function go(hash) { if (location.hash !== '#' + hash) location.hash = hash; else render(); }
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
@@ -244,19 +250,21 @@ window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); }
 function render() {
   if (!S.data) return;
   const { p, arg } = route(), d = S.data;
-  const detail = ['task', 'wrd', 'memod', 'acc', 'memoe', 'evf'].includes(p);
-  const titles = { task: '업무 상세', wrd: '작업의뢰 상세', memod: '메모', acc: '예산 세부', memoe: '메모 쓰기', evf: arg[0] === 'new' ? '일정 추가' : '일정 수정' };
+  const detail = ['task', 'wrd', 'memod', 'acc', 'memoe', 'evf', 'set'].includes(p);
+  const titles = { task: '업무 상세', wrd: '작업의뢰 상세', memod: '메모', acc: '예산 세부', memoe: '메모 쓰기', set: '설정', evf: arg[0] === 'new' ? '일정 추가' : '일정 수정' };
   const top = h('div', { class: 'top' },
     detail ? h('button', { class: 'ib', onclick: () => history.back(), 'aria-label': '뒤로' }, '←') : null,
+    h('img', { class: 'logo', src: 'icon-192.png', alt: '' }),
     h('div', { class: 't' }, detail ? titles[p] : (p === 'home' ? 'DJU Work Desk' : TITLES[p]), h('span', { class: 's' }, (S.note ? S.note + ' · ' : '') + 'PC 기준 ' + stamp(d.at) + Q.label())),
     h('button', { class: 'ib', onclick: refresh, 'aria-label': '새로 고침' }, '↻'));
   const main = h('main');
   try {
-    ({ home: vHome, cal: vCal, tasks: vTasks, todo: vTodo, wr: vWr, budget: vBudget, memo: vMemo, hist: vHist, more: vMore, task: vTask, wrd: vWrd, memod: vMemod, acc: vAcc, memoe: vMemoEdit, evf: vEvForm })[p](main, arg);
+    ({ home: vHome, cal: vCal, tasks: vTasks, todo: vTodo, wr: vWr, budget: vBudget, memo: vMemo, hist: vHist, more: vMore, task: vTask, wrd: vWrd, memod: vMemod, acc: vAcc, memoe: vMemoEdit, evf: vEvForm, set: vSet })[p](main, arg);
   } catch (e) { main.appendChild(h('div', { class: 'empty' }, '이 화면을 그리지 못했습니다: ' + e.message)); }
-  const tabFor = { home: 'home', cal: 'cal', evf: 'cal', tasks: 'tasks', task: 'tasks', wr: 'wr', wrd: 'wr' }[p] || 'more';
-  const tab = (id, ic, label) => h('button', { class: tabFor === id ? 'on' : '', onclick: () => go(id) }, SVG(IC[ic]), label);
-  $app.replaceChildren(...[top, Q.banner(), main, ['home', 'todo', 'cal', 'memo'].includes(p) ? fab() : null].filter(Boolean), h('nav', { class: 'tabs' }, tab('home', 'home', '홈'), tab('cal', 'cal', '캘린더'), tab('tasks', 'tasks', '업무'), tab('wr', 'wr', '작업의뢰'), tab('more', 'more', '전체')));
+  const PARENT = { task: 'tasks', wrd: 'wr', evf: 'cal', memod: 'memo', memoe: 'memo', acc: 'budget', set: 'more' };
+  const myTabs = Tabs.get(), cur = PARENT[p] || p, tabFor = myTabs.includes(cur) ? cur : 'more';
+  const tab = (id) => { const mm = MENUS.find((x) => x[0] === id) || ['more', 'more', '전체']; return h('button', { class: tabFor === id ? 'on' : '', onclick: () => go(id) }, SVG(IC[mm[1]]), mm[2]); };
+  $app.replaceChildren(...[top, Q.banner(), main, ['home', 'todo', 'cal', 'memo'].includes(p) ? fab() : null].filter(Boolean), h('nav', { class: 'tabs' }, myTabs.map(tab), tab('more')));
 }
 const sec = (title, count, moreHash) => h('div', { class: 'sec' }, h('h2', null, title), count != null ? h('span', { class: 'c' }, count) : null, moreHash ? h('button', { class: 'more', onclick: () => go(moreHash) }, '전체 보기 ›') : null);
 const card = (...kids) => h('div', { class: 'card' }, ...kids);
@@ -538,7 +546,7 @@ function vMore(m) {
   const d = S.data;
   const it = (hash, ic, label) => h('button', { class: 'mn', onclick: () => go(hash) }, SVG(IC[ic]), label);
   m.appendChild(sec('업무'));
-  m.appendChild(h('div', { class: 'grid' }, it('home', 'dash', '대시보드'), it('todo', 'todo', '할 일'), it('cal', 'cal', '통합 캘린더'), it('tasks', 'tasks', '업무관리'), it('wr', 'wr', '작업의뢰'), it('budget', 'budget', '예산'), it('memo', 'memo', '메모장'), it('hist', 'hist', '업무이력')));
+  m.appendChild(h('div', { class: 'grid' }, it('home', 'dash', '대시보드'), it('todo', 'todo', '할 일'), it('cal', 'cal', '통합 캘린더'), it('tasks', 'tasks', '업무관리'), it('wr', 'wr', '작업의뢰'), it('budget', 'budget', '예산'), it('memo', 'memo', '메모장'), it('hist', 'hist', '업무이력'), it('set', 'set', '설정')));
   m.appendChild(sec('정보'));
   m.appendChild(card(
     h('div', { class: 'kv' }, h('div', { class: 'k' }, 'PC 기준'), h('div', { class: 'v' }, new Date(d.at).toLocaleString('ko-KR'))),
@@ -655,6 +663,52 @@ function vEvForm(m, [id, date]) {
     S.ui.newEid = null; S.ui.calSel = sd.value; S.ui.calMon = sd.value.slice(0, 7); toast('일정을 저장했습니다'); history.back();
   } }, '저장'));
   if (ev) m.appendChild(h('button', { class: 'btn sub', style: 'color:var(--red)', onclick: () => { if (!confirm(`'${ev.t}' 일정을 지울까요?`)) return; Q.add({ type: 'ev.del', eid: ev.id }); toast('일정을 지웠습니다'); history.back(); } }, '일정 삭제'));
+}
+
+/* ── 테마 · 아래 메뉴 (이 휴대폰에만 저장) ── */
+const THEMES = { navy: ['네이비', '#0c2252', '#1f4fa3'], blue: ['블루', '#0f4c9e', '#1f6fd0'], green: ['그린', '#14532d', '#2e7d32'], purple: ['퍼플', '#33266e', '#5b4bc4'], coral: ['코랄', '#7a2e1a', '#d4571f'], gray: ['그레이', '#23272f', '#3f5b8c'] };
+const Theme = {
+  get() { try { return Object.assign({ mode: 'auto', color: 'navy' }, JSON.parse(localStorage.getItem('djum.theme') || '{}')); } catch (e) { return { mode: 'auto', color: 'navy' }; } },
+  set(k, v) { const t = Theme.get(); t[k] = v; localStorage.setItem('djum.theme', JSON.stringify(t)); Theme.apply(); },
+  apply() {
+    const t = Theme.get(), c = THEMES[t.color] || THEMES.navy, r = document.documentElement;
+    r.dataset.mode = t.mode; r.style.setProperty('--navy', c[1]); r.style.setProperty('--acc', c[2]);
+    const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.setAttribute('content', c[1]);
+  },
+};
+Theme.apply();
+const MENUS = [['home', 'home', '홈', '대시보드'], ['todo', 'todo', '할 일', '할 일'], ['cal', 'cal', '캘린더', '통합 캘린더'], ['tasks', 'tasks', '업무', '업무관리'], ['wr', 'wr', '작업의뢰', '작업의뢰'], ['budget', 'budget', '예산', '예산'], ['memo', 'memo', '메모', '메모장'], ['hist', 'hist', '이력', '업무이력']];
+const TAB_DEFAULT = ['home', 'cal', 'tasks', 'wr'];
+const Tabs = {
+  get() { try { const a = JSON.parse(localStorage.getItem('djum.tabs') || 'null'); if (Array.isArray(a)) { const v = a.filter((x) => MENUS.some((m) => m[0] === x)).slice(0, 4); if (v.length) return v; } } catch (e) { /* 기본값 */ } return TAB_DEFAULT.slice(); },
+  set(a) { localStorage.setItem('djum.tabs', JSON.stringify(a)); },
+};
+function vSet(m) {
+  const t = Theme.get();
+  m.appendChild(sec('화면 모드'));
+  m.appendChild(h('div', { class: 'seg' }, [['auto', '휴대폰 설정 따라'], ['light', '밝게'], ['dark', '어둡게']].map(([k, l]) => h('button', { class: t.mode === k ? 'on' : '', onclick: () => { Theme.set('mode', k); render(); } }, l))));
+  m.appendChild(sec('테마 색'));
+  m.appendChild(card(h('div', { class: 'sw' }, Object.entries(THEMES).map(([k, c]) => h('button', { class: t.color === k ? 'on' : '', onclick: () => { Theme.set('color', k); render(); } }, h('i', { style: { background: c[1], borderBottom: `6px solid ${c[2]}` } }), c[0])))));
+  const tabs = Tabs.get();
+  const sh = sec('아래 메뉴', `${tabs.length}/4`); sh.appendChild(h('button', { class: 'more', onclick: () => { Tabs.set(TAB_DEFAULT); render(); toast('기본 메뉴로 되돌렸습니다'); } }, '기본으로'));
+  m.appendChild(sh);
+  m.appendChild(h('div', { class: 'muted', style: 'margin:-4px 4px 8px' }, '최대 4개를 고르고 ↑↓로 순서를 바꿉니다. 맨 오른쪽 \'전체\'는 항상 있습니다.'));
+  const order = tabs.concat(MENUS.map((x) => x[0]).filter((x) => !tabs.includes(x)));
+  m.appendChild(card(order.map((id) => {
+    const mm = MENUS.find((x) => x[0] === id), on = tabs.includes(id), i = tabs.indexOf(id);
+    const ck = h('input', { type: 'checkbox' }); ck.checked = on;
+    ck.addEventListener('change', () => {
+      const a = Tabs.get();
+      if (ck.checked) { if (a.length >= 4) { ck.checked = false; toast('아래 메뉴는 4개까지 고를 수 있습니다'); return; } a.push(id); }
+      else { if (a.length <= 1) { ck.checked = true; toast('메뉴를 하나 이상 남겨 주세요'); return; } a.splice(a.indexOf(id), 1); }
+      Tabs.set(a); render();
+    });
+    const mv = (d) => { const a = Tabs.get(), j = a.indexOf(id), k = j + d; if (j < 0 || k < 0 || k >= a.length) return; [a[j], a[k]] = [a[k], a[j]]; Tabs.set(a); render(); };
+    return h('label', { class: 'mrow' }, ck, SVG(IC[mm[1]]), h('span', { class: 'nm' }, mm[3], on ? h('span', { class: 'muted', style: 'margin-left:6px' }, `${i + 1}번째`) : null),
+      on ? h('button', { class: 'ord', onclick: (e) => { e.preventDefault(); mv(-1); }, 'aria-label': '위로' }, '↑') : null,
+      on ? h('button', { class: 'ord', onclick: (e) => { e.preventDefault(); mv(1); }, 'aria-label': '아래로' }, '↓') : null);
+  })));
+  m.appendChild(h('div', { class: 'muted', style: 'text-align:center;margin-top:10px' }, '화면 모드·테마·메뉴는 이 휴대폰에만 저장됩니다.'));
 }
 
 /* ── 시작 ── */
