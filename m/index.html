@@ -90,6 +90,9 @@ input.q,input.pin,select.q,textarea.q{min-width:0;display:block;width:100%;borde
 @media (prefers-color-scheme:dark){html[data-mode=auto] .qbar{background:#3d3112;color:#f3dfa6}html[data-mode=auto] .qbar button{background:#f3dfa6;color:#3d3112}}
 html[data-mode=dark] .qbar{background:#3d3112;color:#f3dfa6}html[data-mode=dark] .qbar button{background:#f3dfa6;color:#3d3112}
 textarea.q{font-family:inherit;line-height:1.55}
+.fls{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.fls button{min-width:50px;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:10px;padding:9px 10px;font-size:15px;font-weight:600}.fls button.b{background:var(--soft)}.fls button:active{background:var(--acc);color:#fff}
+.kd{display:flex;gap:6px;margin:-4px 0 12px;overflow-x:auto}.kd button{border:1px solid var(--line);background:var(--card);color:var(--mut);border-radius:20px;padding:6px 14px;font-size:14px;white-space:nowrap}.kd .on{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}
+.dw{display:flex;align-items:center;gap:10px}.dw .nm{flex:1;min-width:0}.dw .go{border:0;background:var(--acc);color:#fff;border-radius:10px;padding:9px 14px;font-size:14.5px;font-weight:700}.dw .st{border:0;background:none;font-size:20px;color:var(--mut);padding:0 2px}.dw .st.on{color:#e8a200}
 .sw{display:flex;gap:10px;flex-wrap:wrap}.sw button{border:2px solid transparent;border-radius:14px;padding:6px;background:var(--soft);display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12.5px;min-width:64px}.sw button.on{border-color:var(--acc)}.sw i{display:block;width:40px;height:26px;border-radius:8px}
 .mrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.mrow:last-child{border-bottom:0}.mrow svg{width:22px;height:22px;color:var(--acc);flex:none}.mrow .nm{flex:1;font-size:15.5px}.mrow .ord{background:var(--soft);border:1px solid var(--line);border-radius:8px;width:34px;height:30px}.mrow input{width:22px;height:22px}
 .lbl{font-size:13px;color:var(--mut);margin:0 2px 5px;display:block}
@@ -122,7 +125,7 @@ const IC = {
   wr: 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.8-.6-.6-2.8z', more: 'M4 4h6v6H4z|M14 4h6v6h-6z|M4 14h6v6H4z|M14 14h6v6h-6z',
   todo: 'M4 5h16v14H4z|M8 12l3 3 5-6', budget: 'M3 7h18v12H3z|M3 11h18|M7 15h4', memo: 'M6 3h9l4 4v14H6z|M14 3v5h5|M9 13h7|M9 17h5', hist: 'M3 12a9 9 0 1 0 3-6.7|M3 4v5h5|M12 8v5l3 2',
   set: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z|M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
-  dash: 'M4 4h7v9H4z|M13 4h7v5h-7z|M13 11h7v9h-7z|M4 15h7v5H4z', out: 'M10 17l5-5-5-5|M15 12H3|M14 4h6v16h-6',
+  dwg: 'M3 4h18v16H3z|M3 10h8|M11 4v16|M11 14h10|M15 4v4', dash: 'M4 4h7v9H4z|M13 4h7v5h-7z|M13 11h7v9h-7z|M4 15h7v5H4z', out: 'M10 17l5-5-5-5|M15 12H3|M14 4h6v16h-6',
 };
 const pad = (n) => String(n).padStart(2, '0');
 const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -232,7 +235,7 @@ function logout() {
 
 /* ── 데이터 정리 ── */
 async function show(data, note) {
-  const d = Object.assign({ workreqs: [], tasks: [], events: [], hol: {}, annual: [], memos: [], budget: [], eventCats: [], applied: [] }, data);
+  const d = Object.assign({ dwg: [], workreqs: [], tasks: [], events: [], hol: {}, annual: [], memos: [], budget: [], eventCats: [], applied: [] }, data);
   S.raw = JSON.parse(JSON.stringify(d)); S.note = note || '';
   await Q.load(); Q.reconcile(d.applied); S.data = Q.overlay(); render(); Q.flush();
 }
@@ -243,7 +246,7 @@ function eventsOn(day) { return S.data.events.filter((e) => e.s <= day && day <=
 const marks = (e, day) => e.kind !== 'task' || day === e.s || day === e.e; // 긴 업무 기간은 시작·끝 날만 표시
 
 /* ── 화면 이동 (휴대폰 뒤로가기 버튼으로 돌아감) ── */
-const TITLES = { home: '대시보드', cal: '통합 캘린더', tasks: '업무관리', todo: '할 일', wr: '작업의뢰', budget: '예산', memo: '메모장', hist: '업무이력', more: '전체 메뉴', set: '설정' };
+const TITLES = { dwg: '도면', home: '대시보드', cal: '통합 캘린더', tasks: '업무관리', todo: '할 일', wr: '작업의뢰', budget: '예산', memo: '메모장', hist: '업무이력', more: '전체 메뉴', set: '설정' };
 function route() { const [p, ...rest] = (location.hash.slice(1) || 'home').split('/'); return { p: TITLES[p] || ['task', 'wrd', 'memod', 'acc', 'memoe', 'evf'].includes(p) ? p : 'home', arg: rest.map(decodeURIComponent) }; }
 function go(hash) { if (location.hash !== '#' + hash) location.hash = hash; else render(); }
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
@@ -260,7 +263,7 @@ function render() {
     h('button', { class: 'ib', onclick: refresh, 'aria-label': '새로 고침' }, '↻'));
   const main = h('main');
   try {
-    ({ home: vHome, cal: vCal, tasks: vTasks, todo: vTodo, wr: vWr, budget: vBudget, memo: vMemo, hist: vHist, more: vMore, task: vTask, wrd: vWrd, memod: vMemod, acc: vAcc, memoe: vMemoEdit, evf: vEvForm, set: vSet })[p](main, arg);
+    ({ dwg: vDwg, home: vHome, cal: vCal, tasks: vTasks, todo: vTodo, wr: vWr, budget: vBudget, memo: vMemo, hist: vHist, more: vMore, task: vTask, wrd: vWrd, memod: vMemod, acc: vAcc, memoe: vMemoEdit, evf: vEvForm, set: vSet })[p](main, arg);
   } catch (e) { main.appendChild(h('div', { class: 'empty' }, '이 화면을 그리지 못했습니다: ' + e.message)); }
   const PARENT = { task: 'tasks', wrd: 'wr', evf: 'cal', memod: 'memo', memoe: 'memo', acc: 'budget', set: 'more' };
   const myTabs = Tabs.get(), cur = PARENT[p] || p, tabFor = myTabs.includes(cur) ? cur : 'more';
@@ -542,12 +545,65 @@ function vHist(m) {
   m.appendChild(qi); m.appendChild(box); draw();
 }
 
+/* ── 도면 보기: PC에서 동기화한 건물·층별 최신 도면 목록 → 누르면 포털 출력 화면을 엶 (파일은 저장하지 않음) ── */
+const PORTAL_LOGIN = 'https://login.daejin.ac.kr/2fa/index.jsp';
+const DwgLS = { get: (k) => { try { return JSON.parse(localStorage.getItem('djum.dwg.' + k) || '[]'); } catch (e) { return []; } }, set: (k, v) => localStorage.setItem('djum.dwg.' + k, JSON.stringify(v)) };
+const flShort = (f) => { const s = String(f || '').replace(/\s+/g, ''); let m; if ((m = /지하(\d+)/.exec(s))) return 'B' + m[1]; if ((m = /지상(\d+)/.exec(s))) return m[1] + 'F'; if (/옥탑/.test(s)) return '옥탑'; return s.replace(/층$/, ''); };
+function openDwg(x) {
+  DwgLS.set('rec', [x.id].concat(DwgLS.get('rec').filter((i) => i !== x.id)).slice(0, 6));
+  if (!x.u) { toast('출력 주소가 없습니다. PC에서 이 건물을 다시 읽어 주세요'); return; }
+  window.open(x.u, '_blank');
+}
+function vDwg(m) {
+  const all = S.data.dwg || [];
+  if (!all.length) { m.appendChild(empty('PC에서 보낸 도면 목록이 없습니다. PC의 [도면 관리]에서 동기화하면 1분 뒤 휴대폰으로 넘어옵니다.')); return; }
+  const u = S.ui; const kinds = [...new Set(all.map((x) => x.k))];
+  if (!u.dk || !kinds.includes(u.dk)) u.dk = kinds.includes('평면도') ? '평면도' : kinds[0];
+  const qi = h('input', { class: 'q', type: 'search', placeholder: '건물·층 검색  예) 인문 1층, 본관 옥탑', value: u.dq || '' });
+  const box = h('div');
+  const fav = DwgLS.get('fav');
+  const row = (x) => h('div', { class: 'it dw' },
+    h('button', { class: 'st' + (fav.includes(x.id) ? ' on' : ''), onclick: () => { const f = DwgLS.get('fav'); DwgLS.set('fav', f.includes(x.id) ? f.filter((i) => i !== x.id) : f.concat(x.id)); render(); }, 'aria-label': '즐겨찾기' }, fav.includes(x.id) ? '★' : '☆'),
+    h('div', { class: 'nm' }, h('div', { class: 'tt' }, `${x.b} ${x.f.replace(/^지상\s*/, '')}`), h('div', { class: 'mt' }, [x.k, x.d ? '수정 ' + String(x.d).slice(0, 10) : '', x.m].filter(Boolean).join(' · '))),
+    h('button', { class: 'go', onclick: () => openDwg(x) }, '보기'));
+  const find = (q) => {
+    let fo = null, kind = null; const w = [];
+    for (const t of q.trim().split(/\s+/).filter(Boolean)) {
+      let r;
+      if ((r = /^(?:지하|B|b)(\d+)(?:층)?$/.exec(t))) fo = -Number(r[1]); else if (t === '지하') fo = -1;
+      else if ((r = /^(?:지상)?(\d+)(?:층|F|f)?$/.exec(t))) fo = Number(r[1]); else if (/^(옥탑|옥상)$/.test(t)) fo = 900;
+      else if (kinds.some((k) => k.startsWith(t))) kind = kinds.find((k) => k.startsWith(t));
+      else w.push(t.replace(/\s+/g, ''));
+    }
+    return all.filter((x) => (fo == null || x.o === fo) && (!kind || x.k === kind) && w.every((s) => x.b.replace(/\s+/g, '').includes(s) || x.c === s || (x.m || '').includes(s))).sort((a, b) => a.c.localeCompare(b.c) || a.o - b.o);
+  };
+  const draw = () => {
+    const q = (u.dq || '').trim(), kids = [];
+    if (q) { const r = find(q); kids.push(sec('검색 결과', r.length)); kids.push(r.length ? card(r.slice(0, 40).map(row)) : empty('맞는 도면이 없습니다. 건물 이름 일부와 층(1층, 지하1, 옥탑)으로 찾아보세요.')); return box.replaceChildren(...kids); }
+    const pick = (ids) => ids.map((i) => all.find((x) => x.id === i)).filter(Boolean);
+    const fv = pick(fav), rc = pick(DwgLS.get('rec')).filter((x) => !fav.includes(x.id)).slice(0, 4);
+    if (fv.length) { kids.push(sec('★ 즐겨찾기')); kids.push(card(fv.map(row))); }
+    if (rc.length) { kids.push(sec('최근 본 도면')); kids.push(card(rc.map(row))); }
+    kids.push(h('div', { class: 'kd' }, kinds.map((k) => h('button', { class: u.dk === k ? 'on' : '', onclick: () => { u.dk = k; draw(); } }, k))));
+    const bl = [...new Map(all.map((x) => [x.c, x.b])).entries()].sort((a, b) => a[0].localeCompare(b[0]));
+    kids.push(card(bl.map(([c, b]) => {
+      const fl = all.filter((x) => x.c === c && x.k === u.dk).sort((a, z) => a.o - z.o);
+      if (!fl.length) return null;
+      return h('div', { class: 'it' }, h('div', { class: 'tt' }, b, h('span', { class: 'muted' }, ` [${c}]`)), h('div', { class: 'fls' }, fl.map((x) => h('button', { class: x.o < 0 ? 'b' : '', onclick: () => openDwg(x) }, flShort(x.f)))));
+    })));
+    kids.push(h('div', { class: 'muted', style: 'margin:10px 4px;line-height:1.6' }, '누르면 포털 도면 출력 화면이 열립니다. 처음에는 휴대폰 브라우저에서 포털 로그인이 필요합니다. ', h('a', { href: PORTAL_LOGIN, target: '_blank', style: 'color:var(--acc)' }, '포털 로그인 열기 ›')));
+    box.replaceChildren(...kids);
+  };
+  qi.addEventListener('input', () => { u.dq = qi.value; draw(); });
+  m.appendChild(qi); m.appendChild(box); draw();
+}
+
 /* ── 전체 메뉴 ── */
 function vMore(m) {
   const d = S.data;
   const it = (hash, ic, label) => h('button', { class: 'mn', onclick: () => go(hash) }, SVG(IC[ic]), label);
   m.appendChild(sec('업무'));
-  m.appendChild(h('div', { class: 'grid' }, it('home', 'dash', '대시보드'), it('todo', 'todo', '할 일'), it('cal', 'cal', '통합 캘린더'), it('tasks', 'tasks', '업무관리'), it('wr', 'wr', '작업의뢰'), it('budget', 'budget', '예산'), it('memo', 'memo', '메모장'), it('hist', 'hist', '업무이력'), it('set', 'set', '설정')));
+  m.appendChild(h('div', { class: 'grid' }, it('home', 'dash', '대시보드'), it('todo', 'todo', '할 일'), it('cal', 'cal', '통합 캘린더'), it('tasks', 'tasks', '업무관리'), it('wr', 'wr', '작업의뢰'), it('budget', 'budget', '예산'), it('memo', 'memo', '메모장'), it('hist', 'hist', '업무이력'), (d.dwg || []).length || (d.mods && d.mods.dwg) ? it('dwg', 'dwg', '도면') : null, it('set', 'set', '설정')));
   m.appendChild(sec('정보'));
   m.appendChild(card(
     h('div', { class: 'kv' }, h('div', { class: 'k' }, 'PC 기준'), h('div', { class: 'v' }, new Date(d.at).toLocaleString('ko-KR'))),
@@ -681,7 +737,7 @@ const Theme = {
   },
 };
 Theme.apply();
-const MENUS = [['home', 'home', '홈', '대시보드'], ['todo', 'todo', '할 일', '할 일'], ['cal', 'cal', '캘린더', '통합 캘린더'], ['tasks', 'tasks', '업무', '업무관리'], ['wr', 'wr', '작업의뢰', '작업의뢰'], ['budget', 'budget', '예산', '예산'], ['memo', 'memo', '메모', '메모장'], ['hist', 'hist', '이력', '업무이력']];
+const MENUS = [['home', 'home', '홈', '대시보드'], ['todo', 'todo', '할 일', '할 일'], ['cal', 'cal', '캘린더', '통합 캘린더'], ['tasks', 'tasks', '업무', '업무관리'], ['wr', 'wr', '작업의뢰', '작업의뢰'], ['budget', 'budget', '예산', '예산'], ['memo', 'memo', '메모', '메모장'], ['hist', 'hist', '이력', '업무이력'], ['dwg', 'dwg', '도면', '도면 보기']];
 const TAB_DEFAULT = ['home', 'cal', 'tasks', 'wr'];
 const Tabs = {
   get() { try { const a = JSON.parse(localStorage.getItem('djum.tabs') || 'null'); if (Array.isArray(a)) { const v = a.filter((x) => MENUS.some((m) => m[0] === x)).slice(0, 4); if (v.length) return v; } } catch (e) { /* 기본값 */ } return TAB_DEFAULT.slice(); },
