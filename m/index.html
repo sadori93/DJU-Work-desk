@@ -389,7 +389,12 @@ function vTask(m, [id]) {
   m.appendChild(card(t.p.length ? h('div', { class: 'tl' }, t.p.slice().reverse().map((p) => h('div', { class: 'p' }, h('div', { class: 'mt', style: 'margin:0' }, fmt(p.d) + (p.ok ? ' · 완료' : '')), h('div', { class: 'pre' }, p.t)))) : h('div', { class: 'muted' }, '기록된 진행경과가 없습니다.')));
   const wr = S.data.workreqs.find((r) => r.task === t.id);
   if (wr) { m.appendChild(sec('연결된 작업의뢰')); m.appendChild(card(wrRow(wr))); }
-  m.appendChild(h('div', { class: 'muted', style: 'text-align:center;margin-top:8px' }, '업무 내용·기간 수정은 PC에서 해 주세요'));
+  if (t.todo) {
+    m.appendChild(sec('할 일 고치기'));
+    const en = h('input', { class: 'q', value: t.n, style: 'margin:0 0 8px' }), ed = h('input', { class: 'q', type: 'date', value: t.due || '', style: 'margin:0;flex:1' });
+    m.appendChild(card(en, h('div', { class: 'row', style: 'flex-wrap:nowrap' }, ed, h('button', { class: 'btn', style: 'margin:0;width:auto;padding:11px 20px', onclick: () => { if (!en.value.trim()) { en.focus(); return; } Q.add({ type: 'task.edit', tid: t.id, name: en.value.trim(), due: ed.value || '' }); toast('할 일을 고쳤습니다'); } }, '저장'))));
+  } else m.appendChild(h('div', { class: 'muted', style: 'text-align:center;margin-top:8px' }, '업무 내용·기간 수정은 PC에서 해 주세요'));
+  m.appendChild(h('button', { class: 'btn sub', style: 'color:var(--red);margin-top:14px', onclick: () => { if (!confirm(`'${t.n}' ${t.todo ? '할 일' : '업무'}을 지울까요?\n(PC에서도 지워집니다)`)) return; Q.add({ type: 'task.del', tid: t.id }); toast('지웠습니다'); history.back(); } }, t.todo ? '할 일 삭제' : '업무 삭제'));
 }
 
 /* ── 할 일 ── */
@@ -420,24 +425,52 @@ function todoRow(x) {
 
 /* ── 작업의뢰 ── */
 function vWr(m) {
-  const d = S.data, u = S.ui; u.wf = u.wf || 'open'; u.wq = u.wq || ''; u.wl = u.wl || 50;
-  const F = [['open', '미처리'], ['신청', '신청'], ['late', '기한 지남'], ['star', '★ 즐겨찾기'], ['memo', '메모'], ['done', '작업완료'], ['all', '전체']];
-  m.appendChild(h('div', { class: 'chips' }, F.map(([k, l]) => h('button', { class: u.wf === k ? 'on' : '', onclick: () => { u.wf = k; u.wl = 50; render(); } }, l))));
+  const d = S.data, u = S.ui; u.wq = u.wq || ''; u.wl = u.wl || 50;
+  if (!u.wfl) u.wfl = { per: '', from: '', to: '', field: '', st: 'open', mark: '' };
+  const f = u.wfl, t = today(), ym = t.slice(0, 7);
+  const sel = (key, opts) => { const x = h('select', { class: 'q', style: 'margin:0' }, opts.map(([v, l]) => h('option', { value: v, selected: f[key] === v ? 'selected' : null }, l))); x.onchange = () => { f[key] = x.value; u.wl = 50; if (key === 'per') render(); else draw(); }; return x; };
+  const fields = [...new Set(d.workreqs.map((r) => r.f).filter(Boolean))].sort();
+  const sts = [...new Set(d.workreqs.map((r) => r.st).filter(Boolean))];
+  const ORD = ['신청', '접수', '진행중', '작업완료', '반려', '작업불가']; sts.sort((a, b) => (ORD.indexOf(a) + 99 * (ORD.indexOf(a) < 0)) - (ORD.indexOf(b) + 99 * (ORD.indexOf(b) < 0)));
+  const prevM = (() => { const [y, mo] = ym.split('-').map(Number); return mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, '0')}`; })();
+  const grid = h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px' },
+    sel('per', [['', '기간 전체'], ['m', '이번 달'], ['pm', '지난 달'], ['3m', '최근 3개월'], ['y', '올해'], ['c', '기간 직접 지정']]),
+    sel('field', [['', '작업분야 전체'], ...fields.map((x) => [x, x])]),
+    sel('st', [['', '처리결과 전체'], ['open', '미처리'], ['late', '완료요청일 지남'], ...sts.map((x) => [x, x])]),
+    sel('mark', [['', '표시 전체'], ['star', '★ 즐겨찾기'], ['memo', '메모 있음'], ['task', '업무 연결']]));
+  m.appendChild(grid);
+  if (f.per === 'c') {
+    const fi = h('input', { class: 'q', type: 'date', value: f.from, style: 'margin:0;flex:1' }), ti = h('input', { class: 'q', type: 'date', value: f.to, style: 'margin:0;flex:1' });
+    fi.onchange = () => { f.from = fi.value; draw(); }; ti.onchange = () => { f.to = ti.value; draw(); };
+    m.appendChild(h('div', { class: 'row', style: 'flex-wrap:nowrap;gap:8px;margin-bottom:8px;align-items:center' }, fi, h('span', null, '~'), ti));
+  }
   const qi = h('input', { class: 'q', type: 'search', placeholder: '건물, 제목, 의뢰자, 작업자 검색', value: u.wq });
   qi.addEventListener('input', () => { u.wq = qi.value; u.wl = 50; draw(); });
   m.appendChild(qi);
   const box = h('div'); m.appendChild(box);
+  const inPer = (dd) => {
+    const x = String(dd || '').slice(0, 10); if (!f.per) return true; if (!x) return false;
+    if (f.per === 'm') return x.slice(0, 7) === ym; if (f.per === 'pm') return x.slice(0, 7) === prevM;
+    if (f.per === '3m') return x >= addDays(t, -92); if (f.per === 'y') return x.slice(0, 4) === t.slice(0, 4);
+    if (f.per === 'c') return (!f.from || x >= f.from) && (!f.to || x <= f.to);
+    return true;
+  };
   const draw = () => {
-    const q = u.wq.trim().toLowerCase(), f = u.wf;
+    const q = u.wq.trim().toLowerCase();
     const rows = d.workreqs.filter((r) => {
-      if (f === 'open' && !wrOpen(r)) return false; if (f === '신청' && r.st !== '신청') return false; if (f === 'late' && !wrLate(r)) return false;
-      if (f === 'star' && !r.star) return false; if (f === 'memo' && !r.memo) return false; if (f === 'done' && r.st !== '작업완료') return false;
+      if (!inPer(r.d)) return false;
+      if (f.field && r.f !== f.field) return false;
+      if (f.st === 'open' && !wrOpen(r)) return false; if (f.st === 'late' && !wrLate(r)) return false; if (f.st && !['open', 'late'].includes(f.st) && r.st !== f.st) return false;
+      if (f.mark === 'star' && !r.star) return false; if (f.mark === 'memo' && !r.memo) return false; if (f.mark === 'task' && !r.task) return false;
       return !q || [r.t, r.b, r.rm, r.by, r.wk, r.f, r.memo, r.no, r.c, r.org].join(' ').toLowerCase().includes(q);
     }).sort((a, b) => (b.star - a.star) || String(b.d).localeCompare(String(a.d)));
-    box.replaceChildren(h('div', { class: 'muted', style: 'margin:0 4px 8px' }, `${rows.length}건`));
+    const on = ['per', 'field', 'st', 'mark'].filter((k) => f[k]).length;
+    box.replaceChildren(h('div', { class: 'row', style: 'justify-content:space-between;margin:0 4px 8px' }, h('span', { class: 'muted' }, `${rows.length}건`),
+      on ? h('button', { class: 'morebtn', style: 'margin:0;padding:4px 10px;width:auto', onclick: () => { u.wfl = { per: '', from: '', to: '', field: '', st: '', mark: '' }; render(); } }, '필터 모두 해제') : ''));
     if (!rows.length) { box.appendChild(empty('해당하는 의뢰가 없습니다.')); return; }
     box.appendChild(card(rows.slice(0, u.wl).map(wrRow)));
     if (rows.length > u.wl) box.appendChild(h('button', { class: 'morebtn', onclick: () => { u.wl += 50; draw(); } }, `더 보기 (${u.wl}/${rows.length})`));
+    box.appendChild(h('div', { class: 'muted', style: 'text-align:center;margin-top:8px;font-size:13px' }, `휴대폰에는 최근 ${d.wrMonths || 3}개월 의뢰가 있습니다. 더 이전 것은 PC 환경설정 › 휴대폰 연동에서 기간을 늘려 주세요.`));
   };
   draw();
 }
@@ -512,6 +545,7 @@ function vMemod(m, [id]) {
     h('div', { class: 'pre', style: 'margin-top:12px;font-size:16px' }, x.b || '(내용 없음)'),
     x.img ? h('div', { class: 'note' }, `그림 ${x.img}개는 PC에서 볼 수 있습니다.`) : null));
   m.appendChild(x.tr ? h('div', { class: 'muted', style: 'text-align:center' }, '아주 긴 메모라 PC에서만 고칠 수 있습니다.') : h('button', { class: 'btn', onclick: () => go('memoe/' + x.id) }, '✎ 고치기'));
+  m.appendChild(h('button', { class: 'btn sub', style: 'color:var(--red)', onclick: () => { if (!confirm(`'${x.t || '제목 없음'}' 메모를 지울까요?\n(PC에서도 지워집니다)`)) return; Q.add({ type: 'memo.del', mid: x.id }); toast('메모를 지웠습니다'); history.back(); } }, '메모 삭제'));
 }
 
 /* ── 업무이력 ── */
@@ -674,6 +708,9 @@ function applyLocal(d, op) {
       d.events.sort((a, b) => (a.s + a.time).localeCompare(b.s + b.time)); break;
     }
     case 'ev.del': d.events = d.events.filter((y) => y.id !== op.eid); break;
+    case 'task.del': d.tasks = d.tasks.filter((y) => y.id !== op.tid); d.events = d.events.filter((y) => y.task !== op.tid); break;
+    case 'task.edit': if (t) { t.n = op.name; t.due = op.due || ''; } break;
+    case 'memo.del': d.memos = d.memos.filter((y) => y.id !== op.mid); break;
   }
 }
 function fab() {
