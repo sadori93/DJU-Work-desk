@@ -391,8 +391,8 @@ function vTask(m, [id]) {
   if (wr) { m.appendChild(sec('연결된 작업의뢰')); m.appendChild(card(wrRow(wr))); }
   if (t.todo) {
     m.appendChild(sec('할 일 고치기'));
-    const en = h('input', { class: 'q', value: t.n, style: 'margin:0 0 8px' }), ed = h('input', { class: 'q', type: 'date', value: t.due || '', style: 'margin:0;flex:1' });
-    m.appendChild(card(en, h('div', { class: 'row', style: 'flex-wrap:nowrap' }, ed, h('button', { class: 'btn', style: 'margin:0;width:auto;padding:11px 20px', onclick: () => { if (!en.value.trim()) { en.focus(); return; } Q.add({ type: 'task.edit', tid: t.id, name: en.value.trim(), due: ed.value || '' }); toast('할 일을 고쳤습니다'); } }, '저장'))));
+    const en = h('input', { class: 'q', value: t.n, style: 'margin:0 0 8px' }), ed = h('input', { class: 'q', type: 'date', value: t.due || '', style: 'margin:0;flex:1' }), ap = alarmPick(t.al);
+    m.appendChild(card(en, h('div', { class: 'row', style: 'flex-wrap:nowrap' }, ed), h('div', { style: 'margin-top:8px' }, ap.el), h('button', { class: 'btn', style: 'margin:10px 0 0', onclick: () => { if (!en.value.trim()) { en.focus(); return; } Q.add({ type: 'task.edit', tid: t.id, name: en.value.trim(), due: ed.value || '', alarm: ap.get() }); toast('할 일을 고쳤습니다'); } }, '저장')));
   } else m.appendChild(h('div', { class: 'muted', style: 'text-align:center;margin-top:8px' }, '업무 내용·기간 수정은 PC에서 해 주세요'));
   m.appendChild(h('button', { class: 'btn sub', style: 'color:var(--red);margin-top:14px', onclick: () => { if (!confirm(`'${t.n}' ${t.todo ? '할 일' : '업무'}을 지울까요?\n(PC에서도 지워집니다)`)) return; Q.add({ type: 'task.del', tid: t.id }); toast('지웠습니다'); history.back(); } }, t.todo ? '할 일 삭제' : '업무 삭제'));
 }
@@ -543,7 +543,7 @@ function vMemod(m, [id]) {
   const x = S.data.memos.find((y) => y.id === id); if (!x) { m.appendChild(empty('메모를 찾을 수 없습니다.')); return; }
   m.appendChild(card(h('div', { class: 'btitle', style: 'margin-top:0' }, (x.pin ? '📌 ' : '') + (x.t || '제목 없음')), h('div', { class: 'mt' }, '수정 ' + stamp(x.u)),
     h('div', { class: 'pre', style: 'margin-top:12px;font-size:16px' }, x.b || '(내용 없음)'),
-    x.img ? h('div', { class: 'note' }, `그림 ${x.img}개는 PC에서 볼 수 있습니다.`) : null));
+    x.img || x.att ? h('div', { class: 'note' }, `${[x.img ? `그림 ${x.img}개` : '', x.att ? `첨부파일 ${x.att}개` : ''].filter(Boolean).join(', ')}는 PC에서 볼 수 있습니다.`) : null));
   m.appendChild(x.tr ? h('div', { class: 'muted', style: 'text-align:center' }, '아주 긴 메모라 PC에서만 고칠 수 있습니다.') : h('button', { class: 'btn', onclick: () => go('memoe/' + x.id) }, '✎ 고치기'));
   m.appendChild(h('button', { class: 'btn sub', style: 'color:var(--red)', onclick: () => { if (!confirm(`'${x.t || '제목 없음'}' 메모를 지울까요?\n(PC에서도 지워집니다)`)) return; Q.add({ type: 'memo.del', mid: x.id }); toast('메모를 지웠습니다'); history.back(); } }, '메모 삭제'));
 }
@@ -656,6 +656,25 @@ async function encrypt(obj, pin) {
   const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(obj))));
   return { v: 1, kdf: 'PBKDF2-SHA256', it: 210000, salt: b64(salt), iv: b64(iv), ct: b64(ct), at: Date.now() };
 }
+async function encryptBytes(u8, pin) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(pin)), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 210000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, u8));
+  return { v: 1, kdf: 'PBKDF2-SHA256', it: 210000, salt: b64(salt), iv: b64(iv), ct: b64(ct), at: Date.now() };
+}
+// 메모 첨부: 파일을 PIN으로 암호화해 드라이브 앱 공간에 올림 → PC가 받아 메모에 붙이고 지움
+async function uploadFile(file) {
+  const tk = JSON.parse(sessionStorage.getItem(LS.tok) || 'null');
+  if (!tk || tk.exp < Date.now()) throw new Error('login');
+  const enc = await encryptBytes(new Uint8Array(await file.arrayBuffer()), S.pin), bd = 'djf' + uid();
+  const meta = { name: `dju-file-${Date.now()}-${uid().slice(-6)}.json`, parents: ['appDataFolder'] };
+  const body = `--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${bd}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(enc)}\r\n--${bd}--`;
+  const r = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', headers: { Authorization: 'Bearer ' + tk.t, 'Content-Type': 'multipart/related; boundary=' + bd }, body });
+  if (r.status === 401) { sessionStorage.removeItem(LS.tok); throw new Error('login'); }
+  if (!r.ok) throw new Error(String(r.status));
+  return (await r.json()).id;
+}
 const Q = { pend: [], sent: [], busy: false, err: '', key: 'djum.q' };
 Q.load = async () => { Q.pend = []; Q.sent = []; const raw = localStorage.getItem(Q.key); if (!raw || !S.pin) return; try { const o = await decrypt(JSON.parse(raw), S.pin); Q.pend = o.pend || []; Q.sent = o.sent || []; } catch (e) { /* PIN이 바뀐 경우 */ } };
 Q.save = async () => { if (!S.pin) return; if (!Q.pend.length && !Q.sent.length) { localStorage.removeItem(Q.key); return; } localStorage.setItem(Q.key, JSON.stringify(await encrypt({ pend: Q.pend, sent: Q.sent }, S.pin))); };
@@ -703,14 +722,15 @@ function applyLocal(d, op) {
     case 'wr.star': { const r = d.workreqs.find((y) => y.id === op.wid); if (r) r.star = !!op.star; break; }
     case 'ev.save': {
       const c = d.eventCats.find((y) => y.id === op.cat) || { name: '', c: '#888' };
-      const o = { id: op.eid, cid: op.cat, ed: true, star: !!op.star, t: op.title, s: op.start, e: op.end || op.start, time: '', cat: c.name, cc: c.c, kind: 'event', task: '', dt: op.detail || '' };
+      const o = { id: op.eid, cid: op.cat, ed: true, star: !!op.star, t: op.title, s: op.start, e: op.end || op.start, time: '', cat: c.name, cc: c.c, kind: 'event', task: '', dt: op.detail || '', al: op.alarm || null };
       const i = d.events.findIndex((y) => y.id === op.eid); if (i >= 0) d.events[i] = o; else d.events.push(o);
       d.events.sort((a, b) => (a.s + a.time).localeCompare(b.s + b.time)); break;
     }
     case 'ev.del': d.events = d.events.filter((y) => y.id !== op.eid); break;
     case 'task.del': d.tasks = d.tasks.filter((y) => y.id !== op.tid); d.events = d.events.filter((y) => y.task !== op.tid); break;
-    case 'task.edit': if (t) { t.n = op.name; t.due = op.due || ''; } break;
+    case 'task.edit': if (t) { t.n = op.name; t.due = op.due || ''; t.al = op.alarm || null; } break;
     case 'memo.del': d.memos = d.memos.filter((y) => y.id !== op.mid); break;
+    case 'memo.att': { const x = d.memos.find((y) => y.id === op.mid); if (x) for (const f of op.files || []) { if (/^image\//.test(f.type)) x.img = (x.img || 0) + 1; else x.att = (x.att || 0) + 1; } break; }
   }
 }
 function fab() {
@@ -728,11 +748,40 @@ function vMemoEdit(m, [id]) {
   const mid = x ? x.id : (S.ui.newMid = S.ui.newMid || uid());
   const ti = h('input', { class: 'q', placeholder: '제목', value: x ? x.t : '' });
   const bo = h('textarea', { class: 'q', rows: '16', placeholder: '내용', style: 'resize:vertical;min-height:50vh' }); bo.value = x ? x.b : '';
-  m.append(ti, bo, h('button', { class: 'btn', onclick: () => {
-    if (!ti.value.trim() && !bo.value.trim()) { ti.focus(); return; }
-    Q.add({ type: 'memo.save', mid, title: ti.value.trim(), body: bo.value }); S.ui.newMid = null; toast('메모를 저장했습니다'); history.back();
-  } }, '저장'));
+  const picked = [];
+  const fin = h('input', { type: 'file', multiple: true, style: 'display:none' });
+  const flist = h('div');
+  const drawF = () => flist.replaceChildren(...picked.map((f, i) => h('div', { class: 'row', style: 'flex-wrap:nowrap;gap:8px;padding:6px 2px;border-bottom:1px solid var(--line)' },
+    h('span', { style: 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, (/^image\//.test(f.type) ? '🖼 ' : '📎 ') + f.name),
+    h('span', { class: 'muted' }, f.size > 1048576 ? (f.size / 1048576).toFixed(1) + 'MB' : Math.ceil(f.size / 1024) + 'KB'),
+    h('button', { class: 'morebtn', style: 'margin:0;width:auto;padding:2px 10px', onclick: () => { picked.splice(i, 1); drawF(); } }, '빼기'))));
+  fin.onchange = () => { for (const f of fin.files) { if (f.size > 25 * 1048576) { toast(`${f.name}: 25MB 넘는 파일은 붙일 수 없습니다`); continue; } if (picked.length < 10) picked.push(f); } fin.value = ''; drawF(); };
+  const saveBtn = h('button', { class: 'btn', onclick: async () => {
+    if (!ti.value.trim() && !bo.value.trim() && !picked.length) { ti.focus(); return; }
+    Q.add({ type: 'memo.save', mid, title: ti.value.trim() || (picked.length ? picked[0].name : ''), body: bo.value });
+    if (picked.length) {
+      saveBtn.disabled = true; saveBtn.textContent = `첨부 올리는 중… (0/${picked.length})`;
+      const files = [];
+      for (const f of picked) {
+        try { files.push({ fid: await uploadFile(f), name: f.name, type: f.type || '', size: f.size }); saveBtn.textContent = `첨부 올리는 중… (${files.length}/${picked.length})`; }
+        catch (e) { toast(e.message === 'login' ? '첨부를 올리려면 다시 로그인해 주세요 (메모 글은 저장됨)' : `${f.name}을 올리지 못했습니다`); }
+      }
+      if (files.length) Q.add({ type: 'memo.att', mid, files, title: ti.value.trim() || picked[0].name, body: bo.value });
+    }
+    S.ui.newMid = null; toast(picked.length ? '메모를 저장했습니다. 첨부는 PC에서 볼 수 있습니다' : '메모를 저장했습니다'); history.back();
+  } }, '저장');
+  m.append(ti, bo, fin, card(h('div', { class: 'row', style: 'flex-wrap:nowrap;gap:8px' },
+    h('button', { class: 'btn sub', style: 'margin:0', onclick: () => { fin.accept = 'image/*'; fin.click(); } }, '🖼 사진 첨부'),
+    h('button', { class: 'btn sub', style: 'margin:0', onclick: () => { fin.accept = ''; fin.click(); } }, '📎 파일 첨부')), flist), saveBtn);
   if (x && x.img) m.appendChild(h('div', { class: 'note' }, `그림 ${x.img}개는 그대로 남습니다.`));
+}
+// 알림 고르기 (PC와 같은 방식: 날짜 기준 며칠 전 + 시각)
+function alarmPick(a) {
+  a = a || {};
+  const sel = h('select', { class: 'q', style: 'margin:0;flex:1' }, [['', '알림 없음'], ['0', '당일'], ['1', '1일 전'], ['2', '2일 전'], ['3', '3일 전'], ['7', '1주 전']].map(([v, l]) => { const o = h('option', { value: v }, l); if (String(a.d == null || a.d === 'abs' ? '' : a.d) === v) o.selected = true; return o; }));
+  const tm = h('input', { class: 'q', type: 'time', value: a.t || '09:00', style: 'margin:0;width:130px' });
+  const upd = () => { tm.style.display = sel.value ? '' : 'none'; }; sel.addEventListener('change', upd); upd();
+  return { el: h('div', null, h('label', { class: 'lbl' }, '알림 (휴대폰·PC)'), h('div', { class: 'row', style: 'flex-wrap:nowrap;gap:8px' }, sel, tm)), get: () => (sel.value ? { d: Number(sel.value), t: tm.value || '09:00' } : null) };
 }
 function vEvForm(m, [id, date]) {
   const d = S.data, ev = id === 'new' ? null : d.events.find((e) => e.id === id && e.ed);
@@ -746,14 +795,15 @@ function vEvForm(m, [id, date]) {
   sd.addEventListener('change', () => { if (!ed.value || ed.value < sd.value) ed.value = sd.value; });
   const dt = h('textarea', { class: 'q', rows: '4', placeholder: '상세내용', style: 'resize:vertical' }); dt.value = ev ? ev.dt : '';
   const st = h('input', { type: 'checkbox', style: 'width:20px;height:20px' }); st.checked = ev ? ev.star : false;
+  const ap = alarmPick(ev && ev.al);
   m.append(card(
     h('label', { class: 'lbl' }, '일정명'), ti, h('label', { class: 'lbl' }, '분류'), ca,
     h('div', { class: 'row', style: 'flex-wrap:nowrap;gap:10px' }, h('div', { style: 'flex:1;min-width:0' }, h('label', { class: 'lbl' }, '시작일'), sd), h('div', { style: 'flex:1;min-width:0' }, h('label', { class: 'lbl' }, '종료일'), ed)),
-    h('label', { class: 'lbl' }, '상세내용'), dt, h('label', { class: 'row', style: 'gap:8px;font-size:15px' }, st, '★ 중요 일정')));
+    h('label', { class: 'lbl' }, '상세내용'), dt, h('label', { class: 'row', style: 'gap:8px;font-size:15px' }, st, '★ 중요 일정'), ap.el));
   m.appendChild(h('button', { class: 'btn', onclick: () => {
     if (!ti.value.trim()) { ti.focus(); toast('일정명을 입력해 주세요'); return; }
     if (!sd.value) { toast('시작일을 입력해 주세요'); return; }
-    Q.add({ type: 'ev.save', eid, title: ti.value.trim(), cat: ca.value, start: sd.value, end: ed.value && ed.value >= sd.value ? ed.value : sd.value, detail: dt.value, star: st.checked });
+    Q.add({ type: 'ev.save', eid, title: ti.value.trim(), cat: ca.value, start: sd.value, end: ed.value && ed.value >= sd.value ? ed.value : sd.value, detail: dt.value, star: st.checked, alarm: ap.get() });
     S.ui.newEid = null; S.ui.calSel = sd.value; S.ui.calMon = sd.value.slice(0, 7); toast('일정을 저장했습니다'); history.back();
   } }, '저장'));
   if (ev) m.appendChild(h('button', { class: 'btn sub', style: 'color:var(--red)', onclick: () => { if (!confirm(`'${ev.t}' 일정을 지울까요?`)) return; Q.add({ type: 'ev.del', eid: ev.id }); toast('일정을 지웠습니다'); history.back(); } }, '일정 삭제'));
@@ -782,6 +832,9 @@ const Tabs = {
 };
 function vSet(m) {
   const t = Theme.get();
+  m.appendChild(sec('휴대폰 앱 설정'));
+  m.appendChild(card(h('div', { class: 'muted', style: 'margin-bottom:8px;line-height:1.6' }, '알림, 아침 요약 알림, 지문 잠금, 학교 계정·PIN 연결은 앱 설정 화면에서 합니다. (앱 아이콘을 길게 눌러 [앱 설정]으로도 열 수 있어요)'),
+    h('button', { class: 'btn', style: 'margin:0', onclick: () => { location.href = 'intent://settings#Intent;scheme=djuapp;package=io.github.sadori93.djuworkdesk;end'; } }, '⚙ 앱 설정 열기 (알림·지문)')));
   m.appendChild(sec('화면 모드'));
   m.appendChild(h('div', { class: 'seg' }, [['auto', '휴대폰 설정 따라'], ['light', '항상 밝게'], ['dark', '항상 어둡게']].map(([k, l]) => h('button', { class: t.mode === k ? 'on' : '', onclick: () => { Theme.set('mode', k); render(); } }, l))));
   m.appendChild(sec('테마 색'));

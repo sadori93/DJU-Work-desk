@@ -53,8 +53,34 @@ final class Store {
         } catch (Exception e) { return null; }
     }
 
+    /** 아침 요약용으로 받아 둔 데이터: 휴대폰 보안 저장소 키로 암호화한 파일 */
+    static void putSecure(Context c, String name, String value) {
+        try {
+            Cipher ci = Cipher.getInstance("AES/GCM/NoPadding");
+            ci.init(Cipher.ENCRYPT_MODE, key());
+            byte[] ct = ci.doFinal(value.getBytes(StandardCharsets.UTF_8));
+            byte[] iv = ci.getIV();
+            java.io.File f = new java.io.File(c.getFilesDir(), name + ".enc"), t = new java.io.File(c.getFilesDir(), name + ".tmp");
+            try (java.io.FileOutputStream o = new java.io.FileOutputStream(t)) { o.write(iv.length); o.write(iv); o.write(ct); }
+            if (!t.renameTo(f)) { f.delete(); t.renameTo(f); }
+        } catch (Exception ignored) { }
+    }
+
+    static String getSecure(Context c, String name) {
+        try {
+            java.io.File f = new java.io.File(c.getFilesDir(), name + ".enc");
+            if (!f.exists()) return null;
+            byte[] all = java.nio.file.Files.readAllBytes(f.toPath());
+            int n = all[0];
+            byte[] iv = java.util.Arrays.copyOfRange(all, 1, 1 + n), ct = java.util.Arrays.copyOfRange(all, 1 + n, all.length);
+            Cipher ci = Cipher.getInstance("AES/GCM/NoPadding");
+            ci.init(Cipher.DECRYPT_MODE, key(), new GCMParameterSpec(128, iv));
+            return new String(ci.doFinal(ct), StandardCharsets.UTF_8);
+        } catch (Exception e) { return null; }
+    }
+
     static String get(Context c, String k) { return prefs(c).getString(k, null); }
     static void put(Context c, String k, String v) { prefs(c).edit().putString(k, v).apply(); }
 
-    static void clear(Context c) { prefs(c).edit().clear().apply(); }
+    static void clear(Context c) { prefs(c).edit().clear().apply(); try { new java.io.File(c.getFilesDir(), "snap.enc").delete(); } catch (Exception ignored) { } }
 }

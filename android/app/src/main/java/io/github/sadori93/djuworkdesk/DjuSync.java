@@ -163,17 +163,74 @@ final class DjuSync {
         if (pin == null) throw new NeedSetup("눌러서 설정");
         String tk = token(c);
         if (tk == null) throw new NeedSetup("학교 계정 연결을 다시 해 주세요");
-        JSONObject sum = summarize(fetch(tk, pin));
+        JSONObject d = fetch(tk, pin);
+        JSONObject sum = summarize(d);
         Store.put(c, "summary", sum.toString());
+        Store.putSecure(c, "snap", d.toString());
+        Alarms.update(c, d);
         Store.put(c, "error", null);
         TodayWidget.updateAll(c);
+    }
+
+    /* ───── v1.4 휴대폰에서 PC로 보내기 (공유로 추가) ───── */
+    static JSONObject encrypt(byte[] plain, String pin) throws Exception {
+        java.security.SecureRandom rnd = new java.security.SecureRandom();
+        byte[] salt = new byte[16], iv = new byte[12];
+        rnd.nextBytes(salt); rnd.nextBytes(iv);
+        SecretKeyFactory f = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
+        byte[] key = f.generateSecret(new PBEKeySpec(pin.toCharArray(), salt, 210000, 256)).getEncoded();
+        Cipher ci = Cipher.getInstance("AES/GCM/NoPadding");
+        ci.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(key, "AES"), new GCMParameterSpec(128, iv));
+        byte[] ct = ci.doFinal(plain);
+        return new JSONObject().put("v", 1).put("kdf", "PBKDF2-SHA256").put("it", 210000)
+                .put("salt", Base64.encodeToString(salt, Base64.NO_WRAP)).put("iv", Base64.encodeToString(iv, Base64.NO_WRAP))
+                .put("ct", Base64.encodeToString(ct, Base64.NO_WRAP)).put("at", System.currentTimeMillis());
+    }
+
+    /** 드라이브 앱 전용 공간에 JSON 파일 하나 올리고 아이디를 돌려줌 */
+    static String upload(String token, String name, String json) throws Exception {
+        String bd = "dja" + Long.toHexString(System.nanoTime());
+        String meta = new JSONObject().put("name", name).put("parents", new JSONArray().put("appDataFolder")).toString();
+        byte[] body = ("--" + bd + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" + meta + "\r\n--" + bd
+                + "\r\nContent-Type: application/json\r\n\r\n" + json + "\r\n--" + bd + "--").getBytes(StandardCharsets.UTF_8);
+        HttpURLConnection con = (HttpURLConnection) new URL("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id").openConnection();
+        con.setConnectTimeout(20000);
+        con.setReadTimeout(60000);
+        con.setDoOutput(true);
+        con.setRequestMethod("POST");
+        con.setRequestProperty("Authorization", "Bearer " + token);
+        con.setRequestProperty("Content-Type", "multipart/related; boundary=" + bd);
+        con.setFixedLengthStreamingMode(body.length);
+        try (java.io.OutputStream o = con.getOutputStream()) { o.write(body); }
+        int code = con.getResponseCode();
+        if (code == 401 || code == 403) throw new NeedSetup("학교 계정 연결을 다시 해 주세요");
+        if (code >= 400) throw new Exception("드라이브 올리기 실패 (" + code + ")");
+        try (InputStream in = con.getInputStream(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            return new JSONObject(new String(out.toByteArray(), StandardCharsets.UTF_8)).getString("id");
+        } finally { con.disconnect(); }
+    }
+
+    static String rid() { return Long.toString(System.currentTimeMillis(), 36) + Long.toString((long) (Math.random() * 1e9), 36); }
+
+    static String uploadFile(String token, String pin, byte[] bytes) throws Exception {
+        return upload(token, "dju-file-" + System.currentTimeMillis() + "-" + rid().substring(0, 6) + ".json", encrypt(bytes, pin).toString());
+    }
+
+    static void uploadOps(String token, String pin, JSONArray ops) throws Exception {
+        long now = System.currentTimeMillis();
+        for (int i = 0; i < ops.length(); i++) { JSONObject o = ops.getJSONObject(i); if (!o.has("id")) o.put("id", rid() + i); if (!o.has("ts")) o.put("ts", now); }
+        JSONObject pack = new JSONObject().put("v", 1).put("ops", ops);
+        upload(token, "dju-ops-" + now + "-" + rid().substring(0, 6) + ".json", encrypt(pack.toString().getBytes(StandardCharsets.UTF_8), pin).toString());
     }
 
     static Constraints net() { return new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build(); }
 
     static void schedule(Context c) {
-        WorkManager.getInstance(c).enqueueUniquePeriodicWork("dju-today", ExistingPeriodicWorkPolicy.KEEP,
-                new PeriodicWorkRequest.Builder(SyncWorker.class, 30, TimeUnit.MINUTES).setConstraints(net()).build());
+        WorkManager.getInstance(c).enqueueUniquePeriodicWork("dju-today", ExistingPeriodicWorkPolicy.UPDATE,
+                new PeriodicWorkRequest.Builder(SyncWorker.class, 15, TimeUnit.MINUTES).setConstraints(net()).build());
     }
 
     static void refreshNow(Context c) {

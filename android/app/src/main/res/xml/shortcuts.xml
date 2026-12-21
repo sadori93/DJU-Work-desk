@@ -1,15 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut android:shortcutId="todo" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/sc_todo">
-        <intent android:action="android.intent.action.VIEW" android:targetPackage="io.github.sadori93.djuworkdesk" android:targetClass="io.github.sadori93.djuworkdesk.MainLauncher" android:data="https://sadori93.github.io/DJU-Work-desk/m/#todo/add" />
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="io.github.sadori93.djuworkdesk" android:targetClass="io.github.sadori93.djuworkdesk.LockActivity" android:data="https://sadori93.github.io/DJU-Work-desk/m/#todo/add" />
     </shortcut>
     <shortcut android:shortcutId="event" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/sc_event">
-        <intent android:action="android.intent.action.VIEW" android:targetPackage="io.github.sadori93.djuworkdesk" android:targetClass="io.github.sadori93.djuworkdesk.MainLauncher" android:data="https://sadori93.github.io/DJU-Work-desk/m/#evf/new" />
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="io.github.sadori93.djuworkdesk" android:targetClass="io.github.sadori93.djuworkdesk.LockActivity" android:data="https://sadori93.github.io/DJU-Work-desk/m/#evf/new" />
     </shortcut>
     <shortcut android:shortcutId="memo" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/sc_memo">
-        <intent android:action="android.intent.action.VIEW" android:targetPackage="io.github.sadori93.djuworkdesk" android:targetClass="io.github.sadori93.djuworkdesk.MainLauncher" android:data="https://sadori93.github.io/DJU-Work-desk/m/#memoe/new" />
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="io.github.sadori93.djuworkdesk" android:targetClass="io.github.sadori93.djuworkdesk.LockActivity" android:data="https://sadori93.github.io/DJU-Work-desk/m/#memoe/new" />
     </shortcut>
     <shortcut android:shortcutId="wr" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/sc_wr">
-        <intent android:action="android.intent.action.VIEW" android:targetPackage="io.github.sadori93.djuworkdesk" android:targetClass="io.github.sadori93.djuworkdesk.MainLauncher" android:data="https://sadori93.github.io/DJU-Work-desk/m/#wr" />
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="io.github.sadori93.djuworkdesk" android:targetClass="io.github.sadori93.djuworkdesk.LockActivity" android:data="https://sadori93.github.io/DJU-Work-desk/m/#wr" />
+    </shortcut>
+    <shortcut android:shortcutId="set" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/sc_set">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="io.github.sadori93.djuworkdesk" android:targetClass="io.github.sadori93.djuworkdesk.SetupActivity" />
     </shortcut>
 </shortcuts>

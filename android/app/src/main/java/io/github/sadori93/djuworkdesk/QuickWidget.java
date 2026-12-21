@@ -13,7 +13,7 @@ public class QuickWidget extends AppWidgetProvider {
     static final String URL = "https://sadori93.github.io/DJU-Work-desk/m/";
 
     static PendingIntent open(Context c, String hash, int code) {
-        Intent i = new Intent(c, MainLauncher.class).setAction(Intent.ACTION_VIEW).setData(Uri.parse(URL + "#" + hash))
+        Intent i = new Intent(c, LockActivity.class).setAction(Intent.ACTION_VIEW).setData(Uri.parse(URL + "#" + hash))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         return PendingIntent.getActivity(c, code, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }

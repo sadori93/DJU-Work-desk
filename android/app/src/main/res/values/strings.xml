@@ -3,7 +3,9 @@
     <string name="app_name">DJU 업무</string>
     <string name="start_url">https://sadori93.github.io/DJU-Work-desk/m/</string>
     <string name="asset_statements">[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": { \"namespace\": \"web\", \"site\": \"https://sadori93.github.io\" } }]</string>
-    <string name="setup_title">오늘 위젯 설정</string>
+    <string name="setup_title">휴대폰 앱 설정</string>
+    <string name="share_label">DJU 업무에 추가</string>
+    <string name="sc_set">앱 설정</string>
     <string name="quick_name">DJU 빠른 추가</string>
     <string name="quick_desc">할 일·일정·메모를 바로 추가</string>
     <string name="today_name">DJU 오늘</string>
